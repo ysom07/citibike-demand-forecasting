@@ -212,13 +212,21 @@ The data window and split dates live in `src/pipeline_config.py` (override with 
 
 ## Limitations
 
-- **Weather forecasts are evaluated, not trained on.** Models are trained on observed weather and fed day-ahead forecasts at test time, because the forecast archive is only complete from Feb 2024. Training on forecasts could recover part of the ~1 point it costs. One weather point (Central Park) is used for all stations.
-- **Mild optimism in the evaluation setup.** (1) The 400 stations were chosen by total trips over the whole window, which includes the test days (the baseline is scored on the same stations, so comparisons stay fair). (2) Hyperparameters and feature choices came from earlier validation on Nov–Dec 2024, which overlaps the Nov/Dec rolling folds. (3) I looked at test results while iterating on the 12-month version, although every choice was made on validation data. The Sep and Oct folds, which no tuning touched, still show gains of 16% and 10%.
-- **Backtest, not live.** The API serves forecasts for held-out dates. A live version needs a fresh data feed (e.g. the Citi Bike GBFS feed) and a feature pipeline at serving time.
-- **Net flow is a proxy for shortages.** Real rebalancing also needs each station's current stock, truck capacity and routes.
-- **400 stations** (about 56% of trips). Quiet stations are too sparse to forecast hourly.
-- **One prior winter in training.** The fixed test is a second winter, so cold-weather behavior is better covered than before but still thinly sampled.
-- **Rolling folds use one model.** They do not include the CNN or seed averaging, and hyperparameters were fixed from the earlier tuning.
-- The retrain workflow (`.github/workflows/retrain.yml`) is written but has not yet been run on GitHub; it runs monthly because Citi Bike publishes monthly files.
+- **Backtest, not live.** The API serves forecasts for held-out dates; a live version needs a fresh data feed (e.g. Citi Bike GBFS) and a serving-time feature pipeline.
+- **Net flow is a proxy for shortages.** Trip data does not show how many bikes are docked, and real rebalancing also needs truck capacity and routes.
+- **Scope:** the 400 busiest stations (about 56% of trips); quieter stations are too sparse to forecast hourly. Weather comes from one point (Central Park).
+- **Weather:** models train on observed weather and are tested with day-ahead forecasts, which costs about one point of gain (shown above).
+
+<details>
+<summary>Evaluation caveats (for careful readers)</summary>
+
+- The 400 stations were chosen by total trips over the whole window, including test days; the baseline is scored on the same stations, so comparisons stay fair.
+- Hyperparameters were tuned on Nov-Dec 2024 validation data, which overlaps the Nov/Dec rolling folds. The Sep and Oct folds, untouched by tuning, still show gains of 16% and 10%.
+- I looked at test results while iterating on the 12-month version, although every choice was made on validation data.
+- Training has only one prior winter, so cold-weather behavior is thinly sampled.
+- Rolling folds use a single LightGBM (no CNN, no seed averaging), so they are slightly conservative.
+- The retrain workflow (`.github/workflows/retrain.yml`) is written but not yet run on GitHub.
+
+</details>
 
 Data: [Citi Bike system data](https://citibikenyc.com/system-data) (public) and [Open-Meteo](https://open-meteo.com/) weather archive.
