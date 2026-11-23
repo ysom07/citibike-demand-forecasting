@@ -1,0 +1,30 @@
+[common] 400 stations x 17544h; train/val/test = 5,740,800/441,600/566,400; 21 base + 11 new features
+~/Library/Application Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:59: RuntimeWarning: Mean of empty slice.
+  prev7 = np.array([tday[max(d - 7, 0):d].mean() for d in range(NDAY)])
+/opt/anaconda3/lib/python3.13/site-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in divide
+  ret = ret.dtype.type(ret / rcount)
+~/Library/Application Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:64: RuntimeWarning: Mean of empty slice.
+  fprev7 = np.array([ft.mean(1)[max(d - 7, 0):d].mean() for d in range(NDAY)])
+window samples: {'train': 478400, 'test': 47200, 'val': 36800}
+=== HOURLY DEPARTURES, fixed test (59 days), LightGBM v2 seed 0 ===
+observed weather             MAE 1.6420  gain vs 4-week baseline 17.2% [14.5, 19.9]
+day-ahead FORECAST weather   MAE 1.6646  gain vs 4-week baseline 16.1% [13.3, 19.1]
+(baseline MAE 1.9828)
+
+blend weights on the direct model (from the validation-based run): [0.6, 0.6]
+
+=== REBALANCING, fixed test (top-20 precision; random = 0.05) ===
+
+AM rush 06-10:  baseline net-MAE 6.171  drain P@20 0.552  fill P@20 0.595
+  observed weather  direct net-MAE 4.950 | drain P@20 0.570 (+0.019 [+0.003, +0.036]) | fill P@20 0.619 (+0.024 [+0.007, +0.042])
+  observed weather  blend  net-MAE 4.881 | drain P@20 0.581 (+0.029 [+0.015, +0.043]) | fill P@20 0.636 (+0.041 [+0.023, +0.059])
+  FORECAST weather  direct net-MAE 4.961 | drain P@20 0.563 (+0.011 [-0.004, +0.027]) | fill P@20 0.623 (+0.028 [+0.010, +0.047])
+  FORECAST weather  blend  net-MAE 4.898 | drain P@20 0.583 (+0.031 [+0.017, +0.046]) | fill P@20 0.636 (+0.041 [+0.023, +0.059])
+
+PM rush 16-20:  baseline net-MAE 6.706  drain P@20 0.518  fill P@20 0.417
+  observed weather  direct net-MAE 5.739 | drain P@20 0.549 (+0.031 [+0.011, +0.052]) | fill P@20 0.445 (+0.028 [+0.007, +0.048])
+  observed weather  blend  net-MAE 5.669 | drain P@20 0.560 (+0.042 [+0.024, +0.062]) | fill P@20 0.464 (+0.047 [+0.028, +0.066])
+  FORECAST weather  direct net-MAE 5.741 | drain P@20 0.549 (+0.031 [+0.011, +0.052]) | fill P@20 0.448 (+0.031 [+0.012, +0.051])
+  FORECAST weather  blend  net-MAE 5.676 | drain P@20 0.561 (+0.043 [+0.023, +0.063]) | fill P@20 0.464 (+0.047 [+0.027, +0.065])
+
+done

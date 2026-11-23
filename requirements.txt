@@ -1,0 +1,9 @@
+# Full environment: data pipeline + training + serving + tests (versions used to produce the reported results)
+-r requirements-serve.txt
+numpy==2.1.3
+duckdb==1.5.5
+lightgbm==4.7.0
+scikit-learn==1.9.0
+torch==2.9.0
+httpx==0.28.1
+pytest==8.3.4

@@ -1,0 +1,6 @@
+[common] 400 stations x 17544h; train/val/test = 5,740,800/441,600/566,400; 21 base + 11 new features
+with weather  iters=1984 test MAE=1.6420  gain vs baseline 17.2% [14.5, 19.9]  (151s)
+NO weather    iters=1395 test MAE=1.7729  gain vs baseline 10.6% [7.7, 13.4]  (97s)
+
+weather's own contribution (MAE reduction of 'with' vs 'no weather'): 7.4% [5.0, 10.2]
+done

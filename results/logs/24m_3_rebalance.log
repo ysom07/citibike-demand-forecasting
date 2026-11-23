@@ -1,0 +1,61 @@
+[common] 400 stations x 17544h; train/val/test = 5,740,800/441,600/566,400; 21 base + 11 new features
+arrivals model: 2000 iters in 255s; test MAE 1.661 vs 4wk baseline 1.994
+
+##### AM rush 06-10: 59 days x 400 stations; mean |net|=11.80, share of station-days with net<=-8: 27.4%, net>=8: 21.6%
+
+##### PM rush 16-20: 59 days x 400 stations; mean |net|=10.25, share of station-days with net<=-8: 19.3%, net>=8: 25.6%
+
+=== REBALANCING METRICS (test: Jan-Feb 2025; random P@20 = 0.05) ===
+       window          model  net_MAE  spearman  drain_P@10  drain_P@20  drain_P@40  drain_capture@20  drain_AUC(|net|>=8)  fill_P@20  fill_capture@20  fill_AUC(|net|>=8)
+AM rush 06-10      naive_4wk    6.171     0.815       0.515       0.552       0.574             0.810                0.930      0.595            0.815               0.943
+AM rush 06-10 naive_lastweek    7.476     0.726       0.432       0.456       0.499             0.731                0.891      0.510            0.739               0.905
+AM rush 06-10       lightgbm    5.031     0.836       0.559       0.592       0.607             0.836                0.952      0.636            0.843               0.956
+PM rush 16-20      naive_4wk    6.706     0.637       0.502       0.518       0.556             0.733                0.891      0.417            0.674               0.865
+PM rush 16-20 naive_lastweek    8.200     0.522       0.424       0.425       0.474             0.644                0.829      0.323            0.579               0.803
+PM rush 16-20       lightgbm    5.824     0.674       0.539       0.554       0.592             0.769                0.913      0.434            0.689               0.896
+
+=== P@20 improvement of LightGBM, bootstrap over days (95% CI) ===
+AM rush 06-10 drain P@20 vs naive_4wk     : +0.041  [+0.027, +0.053]
+AM rush 06-10 drain P@20 vs naive_lastweek: +0.136  [+0.111, +0.164]
+AM rush 06-10 fill  P@20 vs naive_4wk     : +0.042  [+0.025, +0.058]
+AM rush 06-10 fill  P@20 vs naive_lastweek: +0.126  [+0.088, +0.169]
+PM rush 16-20 drain P@20 vs naive_4wk     : +0.036  [+0.015, +0.058]
+PM rush 16-20 drain P@20 vs naive_lastweek: +0.129  [+0.088, +0.172]
+PM rush 16-20 fill  P@20 vs naive_4wk     : +0.017  [-0.007, +0.041]
+PM rush 16-20 fill  P@20 vs naive_lastweek: +0.111  [+0.076, +0.147]
+
+=== SAMPLE PLAN 2025-02-12 (net = arrivals - departures over window) ===
+       window                           action                  station_name  net_lightgbm  net_true
+AM rush 06-10     RESTOCK (predicted to drain)              W 43 St & 10 Ave         -72.2     -53.0
+AM rush 06-10     RESTOCK (predicted to drain)           FDR Drive & E 35 St         -62.1     -39.0
+AM rush 06-10     RESTOCK (predicted to drain)               W 41 St & 8 Ave         -58.8     -56.0
+AM rush 06-10     RESTOCK (predicted to drain) Christopher St & Greenwich St         -52.9     -33.0
+AM rush 06-10     RESTOCK (predicted to drain)              E 20 St & FDR Dr         -51.4     -38.0
+AM rush 06-10     RESTOCK (predicted to drain)              W 44 St & 11 Ave         -50.3     -38.0
+AM rush 06-10     RESTOCK (predicted to drain)               8 Ave & W 31 St         -43.5     -38.0
+AM rush 06-10     RESTOCK (predicted to drain)              12 Ave & W 40 St         -43.4     -32.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)            E 47 St & Park Ave         105.5      82.0
+AM rush 06-10 REMOVE BIKES (predicted to fill) North Moore St & Greenwich St         105.5      98.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)               1 Ave & E 68 St          78.6      68.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)               6 Ave & W 45 St          65.5      47.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)               9 Ave & W 33 St          64.9      54.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)            E 40 St & Park Ave          57.3      41.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)               E 40 St & 5 Ave          56.9      39.0
+AM rush 06-10 REMOVE BIKES (predicted to fill)            Broadway & W 48 St          54.6      53.0
+PM rush 16-20     RESTOCK (predicted to drain) North Moore St & Greenwich St        -124.5    -102.0
+PM rush 16-20     RESTOCK (predicted to drain)            E 47 St & Park Ave         -88.7     -69.0
+PM rush 16-20     RESTOCK (predicted to drain)               1 Ave & E 68 St         -69.9     -67.0
+PM rush 16-20     RESTOCK (predicted to drain)            Broadway & W 48 St         -53.1     -37.0
+PM rush 16-20     RESTOCK (predicted to drain)              W 33 St & 10 Ave         -51.8     -44.0
+PM rush 16-20     RESTOCK (predicted to drain)            E 40 St & Park Ave         -50.9     -37.0
+PM rush 16-20     RESTOCK (predicted to drain)               6 Ave & W 45 St         -49.1     -49.0
+PM rush 16-20     RESTOCK (predicted to drain)               E 40 St & 5 Ave         -48.9     -53.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)              W 43 St & 10 Ave          58.9      42.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)           FDR Drive & E 35 St          56.4      37.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)               W 41 St & 8 Ave          40.9      32.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)              11 Ave & W 41 St          35.3      37.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)               6 Ave & W 33 St          33.9      21.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)              12 Ave & W 40 St          33.6      37.0
+PM rush 16-20 REMOVE BIKES (predicted to fill) Christopher St & Greenwich St          32.3      36.0
+PM rush 16-20 REMOVE BIKES (predicted to fill)               W 45 St & 8 Ave          30.6      10.0
+done

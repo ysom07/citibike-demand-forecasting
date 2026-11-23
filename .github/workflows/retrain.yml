@@ -1,0 +1,48 @@
+name: Retrain on latest Citi Bike data
+
+# Citi Bike publishes one data file per month, so the refresh is monthly (not nightly).
+# Rebuilds the last 24 published months, retrains every model and uploads fresh serving artifacts.
+# NOTE: written but not yet run on GitHub Actions. Expect roughly 2-3 hours on a CPU runner (about 70 min of compute on a laptop plus ~11 GB of downloads).
+on:
+  schedule:
+    - cron: "0 6 20 * *"
+  workflow_dispatch:
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CITIBIKE_ROLLING: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install (CPU-only torch)
+        run: |
+          pip install torch==2.9.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Build dataset, train, evaluate, export
+        run: make data train improve rebalance backtest weather-checks
+      - name: Smoke-test the API on the fresh artifacts
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, ".")
+          from fastapi.testclient import TestClient
+          from api.main import app
+          with TestClient(app) as c:
+              d = c.get("/dates").json()
+              r = c.get("/rebalance", params={"date": d["last"], "window": "AM", "top_k": 5})
+              assert r.status_code == 200 and len(r.json()["restock"]) == 5
+              print("ok", d)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrained-results
+          path: |
+            results/serving/
+            results/*.csv
+            results/logs/

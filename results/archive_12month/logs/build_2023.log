@@ -1,0 +1,11 @@
+202303: 756,152 station-hour rows, 2,118,740 departures
+202304: 807,764 station-hour rows, 2,749,569 departures
+202305: 903,427 station-hour rows, 3,452,576 departures
+202306: 922,482 station-hour rows, 3,449,572 departures
+202307: 972,732 station-hour rows, 3,658,053 departures
+202308: 1,004,871 station-hour rows, 3,963,044 departures
+202309: 909,632 station-hour rows, 3,468,716 departures
+202310: 964,777 station-hour rows, 3,719,735 departures
+202311: 864,049 station-hour rows, 2,813,998 departures
+202312: 853,085 station-hour rows, 2,203,324 departures
+202401: downloading https://s3.amazonaws.com/tripdata/202401-citibike-tripdata.zip

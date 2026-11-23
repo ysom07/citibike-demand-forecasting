@@ -1,0 +1,57 @@
+[common] 400 stations x 17544h; train/val/test = 5,740,800/441,600/566,400; 21 base + 11 new features
+~/Library/Application Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:57: RuntimeWarning: Mean of empty slice.
+  prev7 = np.array([tday[max(d - 7, 0):d].mean() for d in range(NDAY)])
+/opt/anaconda3/lib/python3.13/site-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in divide
+  ret = ret.dtype.type(ret / rcount)
+window samples: {'train': 478400, 'test': 47200, 'val': 36800}
+[2024-09] hourly MAE baseline 3.663 -> lightgbm 3.061  gain 16.4% [13.0, 20.4]  (1986 iters, 97s)
+[2024-09] rebalancing done (111s total)
+[2024-10] hourly MAE baseline 3.139 -> lightgbm 2.827  gain 9.9% [8.2, 11.8]  (2000 iters, 104s)
+[2024-10] rebalancing done (125s total)
+[2024-11] hourly MAE baseline 3.748 -> lightgbm 2.498  gain 33.3% [23.2, 42.9]  (1438 iters, 90s)
+[2024-11] rebalancing done (104s total)
+[2024-12] hourly MAE baseline 2.877 -> lightgbm 1.948  gain 32.3% [25.5, 39.6]  (1998 iters, 120s)
+[2024-12] rebalancing done (122s total)
+[2025-01] hourly MAE baseline 1.991 -> lightgbm 1.612  gain 19.0% [15.1, 23.2]  (1565 iters, 104s)
+[2025-01] rebalancing done (106s total)
+[2025-02] hourly MAE baseline 1.974 -> lightgbm 1.666  gain 15.6% [12.1, 19.1]  (1807 iters, 123s)
+[2025-02] rebalancing done (133s total)
+
+=== HOURLY DEPARTURES, rolling-origin (LightGBM vs 4-week same-hour baseline) ===
+   fold  train_rows  MAE_baseline  MAE_lightgbm  gain  ci_lo  ci_hi
+2024-09     4876800         3.663         3.061 0.164  0.130  0.204
+2024-10     5164800         3.139         2.827 0.099  0.082  0.118
+2024-11     5462400         3.748         2.498 0.333  0.232  0.429
+2024-12     5750400         2.877         1.948 0.323  0.255  0.396
+2025-01     6048000         1.991         1.612 0.190  0.151  0.232
+2025-02     6345600         1.974         1.666 0.156  0.121  0.191
+
+POOLED over 181 test days: MAE gain 21.8%  95% CI [18.7, 25.0]; folds with gain > 0: 6/6; min 9.9%, max 33.3%
+
+=== REBALANCING, rolling-origin (direct net-flow model vs 4-week baseline) ===
+               net_MAE_baseline  net_MAE_direct  drain_P@20_baseline  drain_P@20_direct  fill_P@20_baseline  fill_P@20_direct
+window                                                                                                                       
+AM rush 06-10             7.147           5.993                0.601              0.622               0.562             0.591
+PM rush 16-20             8.100           6.974                0.406              0.441               0.517             0.564
+
+per fold (net-flow MAE baseline -> direct):
+   fold        window  net_MAE_baseline  net_MAE_direct  drain_P@20_baseline  drain_P@20_direct  fill_P@20_baseline  fill_P@20_direct
+2024-09 AM rush 06-10             8.224           6.724                0.633              0.658               0.578             0.632
+2024-09 PM rush 16-20             9.754           8.195                0.410              0.492               0.548             0.650
+2024-10 AM rush 06-10             6.643           6.141                0.715              0.718               0.648             0.656
+2024-10 PM rush 16-20             8.700           7.798                0.435              0.479               0.639             0.673
+2024-11 AM rush 06-10             8.430           6.144                0.567              0.598               0.555             0.592
+2024-11 PM rush 16-20             9.133           7.179                0.410              0.420               0.488             0.568
+2024-12 AM rush 06-10             7.275           5.495                0.503              0.534               0.490             0.531
+2024-12 PM rush 16-20             7.634           6.181                0.345              0.358               0.387             0.432
+2025-01 AM rush 06-10             6.475           6.391                0.605              0.619               0.561             0.574
+2025-01 PM rush 16-20             6.988           6.797                0.402              0.411               0.497             0.506
+2025-02 AM rush 06-10             5.835           5.066                0.584              0.607               0.541             0.561
+2025-02 PM rush 16-20             6.394           5.695                0.434              0.484               0.541             0.554
+
+POOLED top-20 precision difference (direct - baseline), bootstrap over test days (95% CI):
+AM rush 06-10 drain: +0.021 [+0.010, +0.032] *
+AM rush 06-10 fill : +0.028 [+0.019, +0.038] *
+PM rush 16-20 drain: +0.034 [+0.023, +0.046] *
+PM rush 16-20 fill : +0.047 [+0.035, +0.058] *
+done

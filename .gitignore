@@ -1,0 +1,15 @@
+# raw/processed data: re-created by `make data` (raw zips are ~1 GB each and are deleted after processing)
+data/
+
+# large model binaries and intermediate predictions: re-created by the training scripts
+results/*.txt
+results/*.pt
+results/test_predictions.parquet
+results/v2_test_predictions.parquet
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.claude/
+.venv/

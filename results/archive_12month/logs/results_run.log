@@ -1,0 +1,52 @@
+400 stations x 8760 hours; share of all departures covered: 56.3%
+samples train/val/test: 2,227,200/441,600/566,400
+[100]	valid_0's poisson: -4.8018
+[200]	valid_0's poisson: -4.87349
+[300]	valid_0's poisson: -4.88742
+[400]	valid_0's poisson: -4.89565
+[500]	valid_0's poisson: -4.8979
+[600]	valid_0's poisson: -4.90109
+LightGBM best_iter=644 in 37s
+top features (gain):
+ same_hour_4w    0.604
+lag_168         0.142
+lag_24          0.079
+station         0.040
+hour            0.039
+lag_336         0.030
+precip_3h       0.011
+dow             0.010
+temp            0.010
+humidity        0.009
+epoch 1: train_nll=-10.7519 val_MAE=2.6904
+epoch 2: train_nll=-13.1427 val_MAE=2.4057
+epoch 3: train_nll=-13.2155 val_MAE=2.3098
+epoch 4: train_nll=-13.2982 val_MAE=2.3031
+epoch 5: train_nll=-13.3387 val_MAE=2.2949
+epoch 6: train_nll=-13.3640 val_MAE=2.3138
+epoch 7: train_nll=-13.3842 val_MAE=2.2893
+epoch 8: train_nll=-13.3761 val_MAE=2.3015
+CNN done in 1352s, best val MAE 2.2893
+
+=== OVERALL ===
+              model    MAE   RMSE   WAPE  poisson_dev split
+       naive_lag168 3.3693 5.3967 0.6914      14.2110   val
+naive_4wk_same_hour 3.3585 5.2667 0.6892       4.4449   val
+        naive_lag24 3.0869 4.9931 0.6334      13.6215   val
+           lightgbm 2.3964 3.6222 0.4917       2.1463   val
+       temporal_cnn 2.2893 3.5139 0.4698       2.0313   val
+       naive_lag168 2.5147 3.9909 0.5987      12.3945  test
+naive_4wk_same_hour 2.0259 3.1303 0.4823       2.6543  test
+        naive_lag24 2.4941 3.9333 0.5938      11.4307  test
+           lightgbm 1.8546 2.7655 0.4416       1.5343  test
+       temporal_cnn 1.8223 2.7867 0.4339       1.5407  test
+
+=== TEST BY SEGMENT (MAE / WAPE) ===
+model             lightgbm  naive_4wk_same_hour  naive_lag168  temporal_cnn
+segment                                                                    
+rain (>=0.5mm)       1.276                2.123         2.460         1.306
+rush 7-9 & 17-19     2.702                3.059         3.855         2.688
+snow (>0)            1.654                2.191         2.990         1.546
+weekday              1.920                2.097         2.612         1.879
+weekend              1.678                1.834         2.253         1.668
+saved to ~/Library/Application Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/results

@@ -1,0 +1,43 @@
+[common] 400 stations x 8760h; train/val/test = 2,227,200/441,600/566,400; 21 base + 11 new features
+~/Library/Application Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/scripts/rebalance2.py:60: RuntimeWarning: Mean of empty slice.
+  prev7 = np.array([tday[max(d - 7, 0):d].mean() for d in range(NDAY)])
+/opt/anaconda3/lib/python3.13/site-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in divide
+  ret = ret.dtype.type(ret / rcount)
+window samples: {'train': 185600, 'test': 47200, 'val': 36800}
+--- direct model variants (val) ---
+l2, with station id                iters=  69 val net MAE=6.6638 (1s)
+l2, no station id                  iters= 316 val net MAE=6.5168 (1s)
+huber(10), no station id           iters= 673 val net MAE=6.4323 (3s)
+l1, no station id                  iters= 195 val net MAE=6.4198 (1s)
+best on val: l1, no station id
+hourly A-D forecasts ready (130s)
+AM rush 06-10: blend weight on direct model = 0.6 (val net MAE 5.985)
+PM rush 16-20: blend weight on direct model = 0.6 (val net MAE 6.675)
+
+=== TEST: direct net-flow vs earlier approach (random P@20 = 0.05) ===
+       window          model  net_MAE  spearman  drain_P@10  drain_P@20  drain_P@40  drain_capture@20  drain_AUC  fill_P@20  fill_capture@20  fill_AUC
+AM rush 06-10      naive_4wk    6.353     0.817       0.508       0.542       0.558             0.804      0.929      0.598            0.816     0.943
+AM rush 06-10 naive_lastweek    7.671     0.730       0.432       0.459       0.494             0.731      0.891      0.514            0.742     0.907
+AM rush 06-10 AminusD (prev)    5.465     0.833       0.527       0.580       0.594             0.827      0.947      0.619            0.830     0.953
+AM rush 06-10     direct_net    5.331     0.835       0.544       0.558       0.595             0.816      0.947      0.622            0.833     0.953
+AM rush 06-10          blend    5.300     0.839       0.539       0.569       0.603             0.824      0.948      0.627            0.839     0.954
+PM rush 16-20      naive_4wk    6.891     0.634       0.498       0.528       0.558             0.738      0.890      0.413            0.671     0.860
+PM rush 16-20 naive_lastweek    8.395     0.522       0.436       0.442       0.485             0.658      0.830      0.327            0.578     0.800
+PM rush 16-20 AminusD (prev)    6.703     0.651       0.531       0.540       0.587             0.761      0.901      0.406            0.659     0.871
+PM rush 16-20     direct_net    6.040     0.672       0.542       0.554       0.594             0.769      0.914      0.442            0.694     0.884
+PM rush 16-20          blend    6.147     0.675       0.561       0.561       0.596             0.777      0.915      0.444            0.695     0.886
+
+=== P@20 difference, bootstrap over days (95% CI) ===
+AM rush 06-10 drain direct_net vs naive_4wk      : +0.016 [+0.000, +0.033] 
+AM rush 06-10 drain blend      vs naive_4wk      : +0.028 [+0.012, +0.043] *
+AM rush 06-10 drain blend      vs AminusD (prev) : -0.010 [-0.021, +0.001] 
+AM rush 06-10 fill  direct_net vs naive_4wk      : +0.024 [+0.008, +0.040] *
+AM rush 06-10 fill  blend      vs naive_4wk      : +0.029 [+0.013, +0.044] *
+AM rush 06-10 fill  blend      vs AminusD (prev) : +0.008 [-0.006, +0.023] 
+PM rush 16-20 drain direct_net vs naive_4wk      : +0.026 [+0.008, +0.045] *
+PM rush 16-20 drain blend      vs naive_4wk      : +0.033 [+0.014, +0.053] *
+PM rush 16-20 drain blend      vs AminusD (prev) : +0.021 [+0.005, +0.038] *
+PM rush 16-20 fill  direct_net vs naive_4wk      : +0.029 [+0.009, +0.047] *
+PM rush 16-20 fill  blend      vs naive_4wk      : +0.031 [+0.011, +0.051] *
+PM rush 16-20 fill  blend      vs AminusD (prev) : +0.038 [+0.020, +0.055] *
+done

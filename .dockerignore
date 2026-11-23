@@ -1,0 +1,12 @@
+data/
+src/
+tests/
+docs/
+.git/
+.claude/
+.github/
+**/__pycache__/
+results/*.txt
+results/*.pt
+results/*.parquet
+results/logs/
