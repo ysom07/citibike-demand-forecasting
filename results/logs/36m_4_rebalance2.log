@@ -1,0 +1,44 @@
+[common] weather features = day-ahead forecast on 3,261,600 of 9,686,400 pre-test rows
+[common] 400 stations x 26304h; train/val/test = 9,244,800/441,600/566,400; 21 base + 11 new features
+ Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:59: RuntimeWarning: Mean of empty slice.
+  prev7 = np.array([tday[max(d - 7, 0):d].mean() for d in range(NDAY)])
+/opt/anaconda3/lib/python3.13/site-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in divide
+  ret = ret.dtype.type(ret / rcount)
+ Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:64: RuntimeWarning: Mean of empty slice.
+  fprev7 = np.array([ft.mean(1)[max(d - 7, 0):d].mean() for d in range(NDAY)])
+window samples: {'train': 770400, 'test': 47200, 'val': 36800}
+--- direct model variants (val) ---
+l2, with station id                iters=1364 val net MAE=5.7654 (8s)
+best on val: l2, with station id
+hourly A-D forecasts ready (33739s)
+AM rush 06-10: blend weight on direct model = 0.6 (val net MAE 5.293)
+PM rush 16-20: blend weight on direct model = 0.7 (val net MAE 6.088)
+
+=== TEST: direct net-flow vs earlier approach (random P@20 = 0.05) ===
+       window          model  net_MAE  spearman  drain_P@10  drain_P@20  drain_P@40  drain_capture@20  drain_AUC  fill_P@20  fill_capture@20  fill_AUC
+AM rush 06-10      naive_4wk    6.011     0.811       0.517       0.559       0.581             0.814      0.930      0.588            0.804     0.943
+AM rush 06-10 naive_lastweek    7.262     0.721       0.439       0.462       0.503             0.730      0.891      0.508            0.731     0.905
+AM rush 06-10 AminusD (prev)    5.226     0.831       0.558       0.586       0.614             0.833      0.944      0.627            0.834     0.955
+AM rush 06-10     direct_net    4.774     0.834       0.566       0.587       0.621             0.834      0.952      0.634            0.839     0.956
+AM rush 06-10          blend    4.838     0.836       0.580       0.589       0.629             0.837      0.952      0.636            0.841     0.958
+PM rush 16-20      naive_4wk    6.515     0.634       0.507       0.520       0.570             0.733      0.893      0.430            0.672     0.867
+PM rush 16-20 naive_lastweek    7.964     0.520       0.412       0.424       0.490             0.639      0.831      0.339            0.584     0.804
+PM rush 16-20 AminusD (prev)    6.299     0.658       0.505       0.529       0.571             0.744      0.885      0.443            0.680     0.884
+PM rush 16-20     direct_net    5.503     0.681       0.541       0.561       0.612             0.778      0.919      0.480            0.717     0.898
+PM rush 16-20          blend    5.595     0.683       0.527       0.553       0.609             0.774      0.915      0.483            0.716     0.901
+
+=== P@20 difference, bootstrap over days (95% CI) ===
+AM rush 06-10 drain direct_net vs naive_4wk      : +0.028 [+0.009, +0.045] *
+AM rush 06-10 drain blend      vs naive_4wk      : +0.030 [+0.012, +0.047] *
+AM rush 06-10 drain blend      vs AminusD (prev) : +0.003 [-0.008, +0.014] 
+AM rush 06-10 fill  direct_net vs naive_4wk      : +0.046 [+0.030, +0.062] *
+AM rush 06-10 fill  blend      vs naive_4wk      : +0.047 [+0.031, +0.064] *
+AM rush 06-10 fill  blend      vs AminusD (prev) : +0.008 [-0.001, +0.018] 
+PM rush 16-20 drain direct_net vs naive_4wk      : +0.041 [+0.021, +0.059] *
+PM rush 16-20 drain blend      vs naive_4wk      : +0.033 [+0.014, +0.053] *
+PM rush 16-20 drain blend      vs AminusD (prev) : +0.025 [+0.011, +0.038] *
+PM rush 16-20 fill  direct_net vs naive_4wk      : +0.050 [+0.029, +0.070] *
+PM rush 16-20 fill  blend      vs naive_4wk      : +0.053 [+0.031, +0.075] *
+PM rush 16-20 fill  blend      vs AminusD (prev) : +0.040 [+0.028, +0.053] *
+serving artifacts saved: 566,400 hourly rows, 47,200 window rows
+done

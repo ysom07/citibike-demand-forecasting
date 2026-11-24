@@ -1,23 +1,27 @@
 PY ?= python3
-# Data window comes from src/pipeline_config.py (defaults: Mar 2023 - Feb 2025).
-# Use the last 24 published months instead:  CITIBIKE_ROLLING=1 make all
+# Data window comes from src/pipeline_config.py (defaults: Mar 2022 - Feb 2025, 36 months).
+# Use the last 36 published months instead:  CITIBIKE_ROLLING=1 make all
 START_MONTH := $(shell $(PY) src/pipeline_config.py start_month)
 END_MONTH   := $(shell $(PY) src/pipeline_config.py end_month)
 START_DATE  := $(shell $(PY) src/pipeline_config.py start_date)
 END_DATE    := $(shell $(PY) src/pipeline_config.py end_date)
 
-.PHONY: install data train improve rebalance backtest weather-checks all api app test docker
+.PHONY: install data tune train improve rebalance backtest weather-checks all api app test docker
 
 install:
 	$(PY) -m pip install -r requirements.txt
 
-# Downloads one monthly zip at a time (~0.4-1 GB each; 2023 comes as one 1.6 GB annual zip), aggregates to
-# station x hour, deletes the zips. ~11 GB of downloads in total, ~4 GB of free disk needed at any moment.
+# Downloads one monthly zip at a time (~0.4-1 GB each; 2022 and 2023 come as one annual zip each), aggregates to
+# station x hour, deletes the zips. ~15 GB of downloads in total, ~4 GB of free disk needed at any moment.
 data:
 	$(PY) src/build_dataset.py months $(START_MONTH) $(END_MONTH)
 	$(PY) src/build_dataset.py combine
 	$(PY) src/fetch_weather.py $(START_DATE) $(END_DATE)
 	$(PY) src/fetch_weather.py $(START_DATE) $(END_DATE) forecast
+
+# Choose features/hyperparameters on data before the first rolling fold (Sep 2024); writes results/tuned_config.json
+tune:
+	$(PY) src/tune_config.py
 
 # Baselines + LightGBM v1 + temporal CNN (the CNN takes ~20-25 min on CPU)
 train:
@@ -41,7 +45,7 @@ weather-checks:
 	$(PY) src/eval_forecast_weather.py
 	$(PY) src/ablation_weather.py
 
-all: data train improve rebalance backtest weather-checks test
+all: data tune train improve rebalance backtest weather-checks test
 
 api:
 	$(PY) -m uvicorn api.main:app --reload

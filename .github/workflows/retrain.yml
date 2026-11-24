@@ -1,8 +1,8 @@
 name: Retrain on latest Citi Bike data
 
 # Citi Bike publishes one data file per month, so the refresh is monthly (not nightly).
-# Rebuilds the last 24 published months, retrains every model and uploads fresh serving artifacts.
-# NOTE: written but not yet run on GitHub Actions. Expect roughly 2-3 hours on a CPU runner (about 70 min of compute on a laptop plus ~11 GB of downloads).
+# Rebuilds the last 36 published months, retrains every model and uploads fresh serving artifacts.
+# NOTE: written but not yet run on GitHub Actions. Expect roughly 2-3 hours on a CPU runner (about 2 hours of compute on a laptop plus ~15 GB of downloads).
 on:
   schedule:
     - cron: "0 6 20 * *"
@@ -25,7 +25,7 @@ jobs:
           pip install torch==2.9.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
       - name: Build dataset, train, evaluate, export
-        run: make data train improve rebalance backtest weather-checks
+        run: make data tune train improve rebalance backtest weather-checks
       - name: Smoke-test the API on the fresh artifacts
         run: |
           python - <<'PY'

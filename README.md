@@ -2,7 +2,7 @@
 
 Day-ahead hourly demand forecasts for the 400 busiest Citi Bike stations in NYC, and a rush-hour **rebalancing planner** that says which stations will run out of bikes (restock) and which will fill up (clear docks).
 
-Built on two years of public trip data (about 80 million trips, Mar 2023 – Feb 2025) plus hourly weather. Everything is evaluated on days **never used for training or tuning**, against a strong seasonal baseline, with bootstrap confidence intervals, the headline gain is re-checked with a rolling-origin backtest over six different months, and again with **real day-ahead weather forecasts** instead of observed weather.
+Built on three years of public trip data (about 111 million trips, Mar 2022 – Feb 2025) plus hourly weather. Everything is evaluated on days **never used for training, tuning or choosing stations**, against a strong seasonal baseline, with bootstrap confidence intervals. The headline gain is re-checked with a rolling-origin backtest over six different months, and again with **real day-ahead weather forecasts** instead of observed weather.
 
 ![Rebalancing map](docs/app_rebalancing_map.jpg)
 
@@ -21,10 +21,10 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
 
 | Question | Answer |
 |---|---|
-| Does the model beat a strong baseline on unseen days? | **Yes: 17% lower hourly error** (95% CI 14.6–20.0%), Jan–Feb 2025 |
-| Does it hold with realistic weather inputs? | **Yes: 16%** using real day-ahead weather forecasts; 10.6% with no weather at all |
-| Is it luck from one test window? | **No:** better than baseline in 6 of 6 rolling monthly folds (pooled 20–22%) |
-| Does it help the rebalancing decision? | **Yes:** rush-hour net-flow error 16–21% lower; top-20 pick precision +3 to +5 points (all intervals above zero) |
+| Does the model beat a strong baseline on unseen days? | **Yes: 15% lower hourly error** (95% CI 12.7–18.2%), Jan–Feb 2025 |
+| Does it hold with realistic weather inputs? | **Yes: 14.6%** using real day-ahead weather forecasts; 10.5% with no weather at all |
+| Is it luck from one test window? | **No:** better than baseline in 6 of 6 rolling monthly folds (pooled 20–21%) |
+| Does it help the rebalancing decision? | **Yes:** rush-hour net-flow error 14–20% lower; top-20 pick precision +3 to +5 points (all intervals above zero) |
 | What is it not? | A backtest, not a live system; net flow is a proxy for shortages (see Limitations) |
 
 ## Architecture
@@ -45,7 +45,7 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
           ┌───────────────┼──────────────────────┐
           ▼               ▼                      ▼
   Baselines         LightGBM (Poisson)     Temporal 1D-CNN (PyTorch)
-  (4-wk avg,        v1 → v2, 3 seeds       168h window, blended
+  (4-wk avg,        tuned, 3 seeds       168h window, blended
   last week)              │                      │
                           └──────────┬───────────┘
                                      ▼
@@ -77,22 +77,24 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
 
 ## Results
 
-Forecasts are **day-ahead**: they only use demand information available 24 hours before each hour, plus the weather for that hour. The tables below use observed weather; the sections "Realistic weather inputs" and the rolling backtest repeat the key results with real day-ahead weather forecasts, which cost only about one point. The baseline is the strongest simple forecast I tried: the average of the same hour over the previous 4 weeks.
+Forecasts are **day-ahead**: they only use demand information available 24 hours before each hour, plus the weather for that hour. The tables below use observed weather; the sections "Realistic weather inputs" and the rolling backtest repeat the key results with real day-ahead weather forecasts, which cost under one point. The baseline is the strongest simple forecast I tried: the average of the same hour over the previous 4 weeks.
+
+**Evaluation rules.** The 400 stations are chosen from trips before Sep 2024, features and hyperparameters were chosen on data before Aug 2024 (`src/tune_config.py`), and the Nov–Dec 2024 validation days are used only for early stopping and blend weights. No test day or rolling-fold day influenced any choice.
 
 ### 1. Hourly departures per station: fixed test set (2025-01-01 → 2025-02-28)
 
-566,400 station-hours. Training covers Mar 2023 – Nov 2024 (one prior winter); validation is 2024-11-16 → 2024-12-31 (early stopping, tuning, blend weights).
+566,400 station-hours. Training covers Mar 2022 – Nov 2024 (two earlier winters); validation is 2024-11-16 → 2024-12-31.
 
 | Model | MAE ↓ | WAPE ↓ | MAE gain vs 4-week baseline (95% CI) |
 |---|---|---|---|
-| Same hour last week | 2.459 | 0.600 | n/a (worse than baseline) |
-| **4-week same-hour average (baseline)** | 1.983 | 0.484 | n/a |
-| LightGBM v1 | 1.660 | 0.405 | 16.3% (13.4 – 19.3) |
-| **LightGBM v2** (extra features, tuned, 3 seeds) | **1.639** | **0.400** | **17.3% (14.6 – 20.0)** |
-| Temporal CNN (168h window) | 1.730 | 0.422 | 12.8% (9.4 – 16.3) |
-| LightGBM v2 + CNN blend | 1.633 | 0.398 | 17.7% (14.9 – 20.5) |
+| Same hour last week | 2.379 | 0.603 | n/a (worse than baseline) |
+| **4-week same-hour average (baseline)** | 1.919 | 0.486 | n/a |
+| LightGBM, default settings | 1.628 | 0.413 | 15.1% (12.4 – 17.9) |
+| **LightGBM tuned** (3 seeds) | **1.623** | **0.412** | **15.4% (12.7 – 18.2)** |
+| Temporal CNN (168h window) | 1.676 | 0.425 | 12.6% (9.3 – 16.2) |
+| LightGBM tuned + CNN blend | 1.621 | 0.411 | 15.5% (12.5 – 18.6) |
 
-LightGBM v2 is the main model. With two years of data the CNN adds only about 0.4 points when blended, so it is kept as an experiment, not a requirement. Confidence intervals come from resampling the 59 test days. Hourly counts at one station are small and noisy, so a ~40% WAPE is partly an irreducible floor.
+The tuned LightGBM is the main model. The CNN adds essentially nothing when blended (+0.1 point), so it is kept as an experiment, not a requirement. Confidence intervals come from resampling the 59 test days. Hourly counts at one station are small and noisy, so a ~40% WAPE is partly an irreducible floor.
 
 ### 2. Does the gain hold across months? Rolling-origin backtest
 
@@ -100,15 +102,15 @@ A single test window could be luck. So six months were each forecast by a model 
 
 | Test month | 4-week baseline MAE | LightGBM MAE (observed wx) | Gain, observed weather (95% CI) | **Gain, day-ahead forecast weather (95% CI)** |
 |---|---|---|---|---|
-| Sep 2024 | 3.663 | 3.061 | 16.4% (13.0 – 20.4) | 13.4% (10.7 – 16.8) |
-| Oct 2024 | 3.139 | 2.827 | 9.9% (8.1 – 11.8) | 10.4% (8.8 – 12.1) |
-| Nov 2024 | 3.748 | 2.498 | 33.3% (23.3 – 42.6) | 32.6% (22.7 – 41.6) |
-| Dec 2024 | 2.877 | 1.948 | 32.3% (25.0 – 39.5) | 31.4% (24.3 – 38.2) |
-| Jan 2025 | 1.991 | 1.612 | 19.0% (15.4 – 23.4) | 17.8% (13.7 – 22.3) |
-| Feb 2025 | 1.974 | 1.666 | 15.6% (12.0 – 19.1) | 13.6% (10.0 – 17.1) |
-| **Pooled, 181 test days** | | | **21.8% (18.9 – 25.0)** | **20.5% (17.4 – 23.7)** |
+| Sep 2024 | 3.541 | 2.974 | 16.0% (12.8 – 19.4) | 13.1% (10.2 – 16.3) |
+| Oct 2024 | 3.035 | 2.750 | 9.4% (7.6 – 11.4) | 10.2% (8.6 – 12.0) |
+| Nov 2024 | 3.616 | 2.408 | 33.4% (23.7 – 42.2) | 33.5% (24.1 – 42.3) |
+| Dec 2024 | 2.780 | 1.867 | 32.9% (25.6 – 40.0) | 31.5% (24.5 – 38.4) |
+| Jan 2025 | 1.925 | 1.616 | 16.1% (12.4 – 20.2) | 15.4% (11.1 – 19.9) |
+| Feb 2025 | 1.911 | 1.694 | 11.4% (7.9 – 15.0) | 10.6% (7.2 – 14.2) |
+| **Pooled, 181 test days** | | | **20.9% (18.0 – 24.1)** | **20.1% (17.0 – 23.2)** |
 
-The model beats the baseline in **all six months**, with observed or forecast weather (forecast-weather range 10.4% – 32.6%). The biggest gains are in November and December, when demand falls quickly and a trailing 4-week average lags behind. In steadier months the gain is closer to 10–19%, so the fair headline is "10–20% in steady months, more during seasonal transitions". These folds use one LightGBM model (no CNN, no seed averaging), so they are slightly conservative compared with the table above.
+The model beats the baseline in **all six months**, with observed or forecast weather (forecast-weather range 10.2% – 33.5%). The biggest gains are in November and December, when demand falls quickly and a trailing 4-week average lags behind. In steadier months the gain is closer to 9–16%, so the fair headline is "10–16% in steady months, more during seasonal transitions". These folds use one LightGBM model (no CNN, no seed averaging), so they are slightly conservative compared with the table above.
 
 ![Rolling backtest](docs/app_rolling_backtest.jpg)
 
@@ -120,36 +122,42 @@ Fixed test set (Jan–Feb 2025):
 
 | Window | Model | Net-flow MAE ↓ | Drain P@20 ↑ | Fill P@20 ↑ |
 |---|---|---|---|---|
-| Morning | 4-week average (baseline) | 6.17 | 0.552 | 0.595 |
-| Morning | Direct net-flow model | 4.95 | 0.570 | 0.619 |
-| Morning | **Blend** (direct + arrivals − departures) | **4.88** | **0.581** | **0.636** |
-| Evening | 4-week average (baseline) | 6.71 | 0.518 | 0.417 |
-| Evening | Direct net-flow model | 5.74 | 0.549 | 0.445 |
-| Evening | **Blend** | **5.66** | **0.563** | **0.466** |
+| Morning | 4-week average (baseline) | 6.01 | 0.559 | 0.588 |
+| Morning | Direct net-flow model | 4.77 | 0.587 | 0.634 |
+| Morning | **Blend** (direct + arrivals − departures) | **4.84** | **0.589** | **0.636** |
+| Evening | 4-week average (baseline) | 6.52 | 0.520 | 0.430 |
+| Evening | Direct net-flow model | 5.50 | 0.561 | 0.480 |
+| Evening | **Blend** | **5.60** | **0.553** | **0.483** |
 
-The blend beats the baseline on top-20 precision in all four cases by 3–5 points, with 95% intervals above zero (morning drain +3.0 [1.4, 4.4], morning fill +4.2 [2.4, 5.9], evening drain +4.5 [2.5, 6.4], evening fill +4.9 [3.0, 6.8]). Net-flow error is 16–21% lower.
+The blend beats the baseline on top-20 precision in all four cases by 3–5 points, with 95% intervals above zero (morning drain +3.0 [1.2, 4.7], morning fill +4.7 [3.1, 6.4], evening drain +3.3 [1.4, 5.3], evening fill +5.3 [3.1, 7.5]). Net-flow error is 14–20% lower. The direct model alone is slightly better on net-flow error; the blend is kept for ranking.
 
-The same direct model, re-evaluated across the six rolling-origin months, beats the baseline on P@20 in all four cases too (+2.1 to +4.7 points with observed weather, +2.0 to +4.8 with forecast weather; all intervals above zero), with net-flow error 14–16% lower either way.
+The same direct model, re-evaluated across the six rolling-origin months, beats the baseline on P@20 in all four cases too (+3.2 to +4.8 points with observed weather, +3.1 to +4.8 with forecast weather; all intervals above zero), with net-flow error 14–16% lower either way.
 
 **Honest read:** the net-flow error improvement is clear, but ranking is a smaller effect, because the 4-week average already knows the usual commuter hubs. The value is in catching day-to-day deviations (weather, holidays, recent trends).
 
 ### Realistic weather inputs: how much of the gain depends on weather?
 
-The main tables feed **observed** weather for the forecast hour, but a real day-ahead system only has a weather *forecast*. So the same trained LightGBM was re-evaluated with the forecast Open-Meteo issued **one day earlier** (Previous Runs API, `src/eval_forecast_weather.py`), and also retrained with no weather at all as a floor (`src/ablation_weather.py`). Fixed test set, single-seed LightGBM v2:
+The main tables feed **observed** weather for the forecast hour, but a real day-ahead system only has a weather *forecast*. So the same trained LightGBM was re-evaluated with the forecast Open-Meteo issued **one day earlier** (Previous Runs API, `src/eval_forecast_weather.py`), and also retrained with no weather at all as a floor (`src/ablation_weather.py`). Weather is the mean of three points (Manhattan, Brooklyn, Queens). The model is trained on the day-ahead forecast wherever the archive has one (from Feb 2024) and on observed weather before that. Fixed test set, single-seed LightGBM:
 
 | Weather input | Test MAE | Gain vs 4-week baseline (95% CI) |
 |---|---|---|
-| Observed weather (as in the tables above) | 1.642 | 17.2% (14.5 – 19.9) |
-| **Day-ahead forecast weather (realistic)** | 1.665 | **16.1% (13.3 – 19.1)** |
-| No weather at all (floor) | 1.773 | 10.6% (7.7 – 13.4) |
+| Observed weather (as in the tables above) | 1.625 | 15.3% (12.6 – 18.1) |
+| **Day-ahead forecast weather (realistic)** | 1.639 | **14.6% (11.7 – 17.5)** |
+| No weather at all (floor) | 1.717 | 10.5% (8.0 – 13.0) |
 
-Weather is worth about 40% of the headline gain, but real forecasts are good enough to keep nearly all of it: **about 16% is the realistic estimate**, with 10–11% as the weather-free floor. The forecasts are not flattering: over the test period their temperature error averages 1.3 °C and precipitation correlates 0.71 with what actually fell.
+Weather is worth about 5% of the error (95% CI 2–9%), and real forecasts are good enough to keep nearly all of it: **about 15% is the realistic estimate**, with 10–11% as the weather-free floor. The forecasts are not flattering: over the test period their temperature error averages 1.2 °C, wind 3.6 km/h, and precipitation correlates 0.66 with what actually fell.
 
-The rebalancing results survive the same swap: with forecast weather the blend still beats the baseline on top-20 precision by +3.1, +4.1, +4.3 and +4.7 points (morning drain/fill, evening drain/fill; all intervals above zero), and net-flow error is unchanged (morning 4.90, evening 5.68 vs 4.88 and 5.67 with observed weather).
+The rebalancing results survive the same swap: with forecast weather the blend still beats the baseline on top-20 precision by +3.1, +5.0, +3.1 and +5.3 points (morning drain/fill, evening drain/fill; all intervals above zero), and net-flow error is unchanged (morning 4.83, evening 5.61 vs 4.84 and 5.59 with observed weather).
 
-### What the extra year of data changed
+### What changed between versions
 
-The first version trained on 12 months (Mar 2024 – Feb 2025), so it never saw a winter. Adding Mar 2023 – Feb 2024 raised the LightGBM gain over the baseline from 11.9% to 17.3% on the same test days, and the top-20 precision gains from about 3 to 3–5 points. (Station sets differ slightly between the two runs because the "400 busiest" are recomputed, so compare the gains, not the raw MAEs. The earlier results are kept in `results/archive_12month/`.)
+| Version | Data | Evaluation | Hourly gain (fixed test) |
+|---|---|---|---|
+| First | 12 months (Mar 2024 – Feb 2025) | Stations and tuning chosen with test/validation overlap | 11.9% |
+| Second | 24 months | Same overlap | 17.3% |
+| **This one** | **36 months** | **Stations chosen before Sep 2024; tuning before Aug 2024; trained on forecast weather where available** | **15.4%** |
+
+Adding the first extra year was the big step (11.9% → 17.3%, because the model finally saw a winter). Adding a second year and cleaning the evaluation cost about 2 points: the cleaner setup removes the flattering effects of choosing stations and settings with the test period in view, and the extra winter did not recover them. I kept the stricter numbers. Earlier results are in `results/archive_12month/`. Station sets differ between versions, so compare the gains, not the raw MAEs.
 
 ![Station forecast](docs/app_station_forecast.jpg)
 
@@ -157,12 +165,13 @@ The first version trained on 12 months (Mar 2024 – Feb 2025), so it never saw 
 
 | Piece | What it does |
 |---|---|
-| `src/build_dataset.py` | Downloads one monthly zip at a time (2023 comes as one annual zip of monthly zips), aggregates trips to `station × hour` with DuckDB, deletes the raw files |
+| `src/build_dataset.py` | Downloads one monthly zip at a time (2022 and 2023 come as one annual zip of monthly zips each), aggregates trips to `station × hour` with DuckDB, deletes the raw files |
 | `src/fetch_weather.py` | Hourly NYC weather from Open-Meteo: observed, plus the day-ahead forecast archive |
 | `src/pipeline_config.py` | Data window and split dates in one place |
 | `src/common.py`, `src/windows.py` | Shared features and the station × day × rush-window dataset |
 | `src/train_eval.py` | Baselines, LightGBM v1, temporal CNN |
-| `src/improve.py` | LightGBM v2 (new features, tuning on validation, seed averaging), CNN blend, bootstrap CIs |
+| `src/tune_config.py` | Chooses features and hyperparameters on data before Aug 2024 only; writes `results/tuned_config.json` |
+| `src/improve.py` | Tuned LightGBM (3-seed average), CNN blend, bootstrap CIs |
 | `src/rebalance.py`, `src/rebalance2.py` | Arrivals model, direct net-flow model, top-K rebalancing evaluation, exports serving artifacts |
 | `src/rolling_backtest.py` | Six-fold rolling-origin backtest of the forecasts and the rebalancing model (observed and forecast weather) |
 | `src/eval_forecast_weather.py`, `src/ablation_weather.py` | Re-evaluation with day-ahead weather forecasts, and a no-weather floor |
@@ -194,37 +203,36 @@ make app       # terminal 2: http://localhost:8501
 
 Or with Docker: `docker compose up --build` (API on :8000, app on :8501). The image builds and both services pass a smoke test.
 
-Reproduce everything from raw data (about 11 GB of downloads, one file at a time, about 4 GB of free disk needed at any moment; roughly 70 minutes of compute on a laptop CPU):
+Reproduce everything from raw data (about 15 GB of downloads, one file at a time, about 4 GB of free disk needed at any moment; roughly 2 hours of compute on a laptop CPU):
 
 ```bash
-make all       # data -> train -> improve -> rebalance -> backtest -> test
+make all       # data -> tune -> train -> improve -> rebalance -> backtest -> weather checks -> test
 ```
 
-The data window and split dates live in `src/pipeline_config.py` (override with `CITIBIKE_START`, `CITIBIKE_END`, or `CITIBIKE_ROLLING=1` for the last 24 published months).
+The data window and split dates live in `src/pipeline_config.py` (override with `CITIBIKE_START`, `CITIBIKE_END`, or `CITIBIKE_ROLLING=1` for the last 36 published months).
 
 ## Method notes
 
 - **Time-based splits only.** No random splits anywhere. The fixed split is train → 2024-11-15, validation 2024-11-16 → 2024-12-31, test 2025-01-01 → 2025-02-28; the rolling backtest uses expanding windows.
-- **No leakage by construction.** Every hourly feature uses demand from at least 24 hours earlier. Statistics computed on training targets (station profiles) were tested and **hurt** validation error, so they were removed; the rolling backtest also drops `station_mean` so no fold sees its own future.
+- **No leakage by construction.** Every hourly feature uses demand from at least 24 hours earlier. Statistics computed on training targets (station profiles) were tested and **hurt** validation error, so they were removed; the rolling backtest also drops `station_mean` so no fold sees its own future. The 400 stations are chosen from trips before Sep 2024.
 - **Poisson objective** for count targets; L1 regression for net flow, which can be negative.
-- **Things that did not help** (kept in the logs): an offset on top of the baseline, and the station-by-hour profile features. The 24-month rerun used a reduced search (2 feature sets, 2 hyperparameter settings) because the full 12-month search had already ruled out the rest.
-- **Selection rules:** all choices (features, hyperparameters, blend weights) were made on validation data; the test set was only used for reporting.
+- **Things that did not help** (kept in the logs): an offset on top of the baseline, the station-by-hour profile features, and the richer v2 feature set (arrivals and city-level lags), which lost to the 21-feature set on the pre-Aug 2024 tuning window.
+- **Selection rules:** features and hyperparameters were chosen on Jun–Jul 2024 data (`src/tune_config.py`); early stopping and blend weights use the Nov–Dec 2024 validation days; the test set and rolling folds were only used for reporting.
 
 ## Limitations
 
 - **Backtest, not live.** The API serves forecasts for held-out dates; a live version needs a fresh data feed (e.g. Citi Bike GBFS) and a serving-time feature pipeline.
 - **Net flow is a proxy for shortages.** Trip data does not show how many bikes are docked, and real rebalancing also needs truck capacity and routes.
-- **Scope:** the 400 busiest stations (about 56% of trips); quieter stations are too sparse to forecast hourly. Weather comes from one point (Central Park).
-- **Weather:** models train on observed weather and are tested with day-ahead forecasts, which costs about one point of gain (shown above).
+- **Scope:** the 400 busiest stations (about 57% of trips); quieter stations are too sparse to forecast hourly. Weather is the mean of three points across the city.
+- **Weather:** forecasts exist in the archive only from Feb 2024, so earlier training rows use observed weather; testing with day-ahead forecasts costs under one point of gain (shown above).
 
 <details>
 <summary>Evaluation caveats (for careful readers)</summary>
 
-- The 400 stations were chosen by total trips over the whole window, including test days; the baseline is scored on the same stations, so comparisons stay fair.
-- Hyperparameters were tuned on Nov-Dec 2024 validation data, which overlaps the Nov/Dec rolling folds. The Sep and Oct folds, untouched by tuning, still show gains of 16% and 10%.
-- I looked at test results while iterating on the 12-month version, although every choice was made on validation data.
-- Training has only one prior winter, so cold-weather behavior is thinly sampled.
+- I looked at the test-period results while iterating on an earlier 12-month version, although every choice was made on validation data. The current setup (stations and hyperparameters chosen before Sep 2024) removes the other overlaps, but this one cannot be undone.
+- Training covers two earlier winters, so cold-weather behavior is better covered than before but still thinly sampled.
 - Rolling folds use a single LightGBM (no CNN, no seed averaging), so they are slightly conservative.
+- The CNN's weather inputs are observed weather (only the LightGBM models train on forecasts).
 - The retrain workflow (`.github/workflows/retrain.yml`) is written but not yet run on GitHub.
 
 </details>

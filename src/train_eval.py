@@ -21,7 +21,7 @@ PROC = ROOT / "data" / "processed"
 OUT = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 N_ST = 400
-from pipeline_config import T0, T1, TEST_START, VAL_START  # noqa: E402
+from pipeline_config import T0, T1, TEST_START, VAL_START, SELECT_END  # noqa: E402
 MIN_T = 672  # need 4 weeks of history for same-hour averages
 SEED = 0
 np.random.seed(SEED)
@@ -33,7 +33,7 @@ T = len(hours)
 panel = duckdb.sql(
     f"select * from '{PROC}/panel_hourly.parquet' where hour >= '{T0}' and hour <= '{T1}'"
 ).df()
-ids = panel.groupby("station_id").departures.sum().nlargest(N_ST).index.to_list()
+ids = panel[panel.hour < min(SELECT_END, VAL_START)].groupby("station_id").departures.sum().nlargest(N_ST).index.to_list()  # same rule as common.py
 sid = {s: i for i, s in enumerate(ids)}
 p = panel[panel.station_id.isin(sid)]
 D = np.zeros((N_ST, T), dtype=np.float32)

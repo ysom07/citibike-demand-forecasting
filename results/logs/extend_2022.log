@@ -1,0 +1,14 @@
+202203: downloading annual file https://s3.amazonaws.com/tripdata/2022-citibike-tripdata.zip
+202203: 622,141 station-hour rows, 1,845,958 departures
+202204: 646,876 station-hour rows, 2,260,790 departures
+202205: 725,516 station-hour rows, 2,865,425 departures
+202206: 758,502 station-hour rows, 3,343,914 departures
+202207: 812,549 station-hour rows, 3,397,932 departures
+202208: 828,112 station-hour rows, 3,576,020 departures
+202209: 777,737 station-hour rows, 3,411,866 departures
+202210: 772,231 station-hour rows, 2,936,576 departures
+202211: 711,481 station-hour rows, 2,386,390 departures
+202212: 650,098 station-hour rows, 1,592,020 departures
+202301: downloading annual file https://s3.amazonaws.com/tripdata/2023-citibike-tripdata.zip
+202301: 703,483 station-hour rows, 1,795,348 departures
+202302: 655,669 station-hour rows, 1,696,113 departures

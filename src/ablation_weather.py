@@ -14,8 +14,12 @@ from common import *  # noqa
 
 NOPROF = [c for c in ALL_COLS if c not in ("prof_how", "prof_ratio")]
 WEATHER = ["temp", "precip", "precip_3h", "snow", "wind", "humidity", "temp_anom", "temp_d24", "precip_24h"]
-PARAMS = dict(objective="poisson", learning_rate=0.05, num_leaves=255, min_data_in_leaf=100, feature_fraction=0.8,
-              bagging_fraction=0.7, bagging_freq=1, lambda_l2=5.0, num_threads=8, verbose=-1, seed=0)
+assert TUNED is not None, "run `python src/tune_config.py` first"
+if TUNED["hourly"]["feature_set"] == "v1":
+    NOPROF = BASE_COLS  # the tuned feature set
+PARAMS = {**dict(objective="poisson", learning_rate=0.08, num_leaves=127, min_data_in_leaf=200, feature_fraction=0.8,
+                 bagging_fraction=0.7, bagging_freq=1, lambda_l2=5.0, num_threads=8, verbose=-1, seed=0),
+          **TUNED["hourly"]["params"]}
 day = np.asarray(t_hours[is_test].normalize())
 days, inv = np.unique(day, return_inverse=True)
 yt, base = y[is_test], feat.same_hour_4w.values[is_test]

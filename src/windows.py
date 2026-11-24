@@ -73,6 +73,12 @@ for wi, (wname, hrs) in enumerate(WIN.items()):
 W = pd.concat(frames, ignore_index=True)
 WFC = pd.concat(frames_fc, ignore_index=True) if frames_fc else None  # row-aligned with W
 WINDOW_WEATHER_COLS = ["w_temp", "w_precip", "w_snow", "w_wind", "w_hum", "temp_anom", "precip_prevday"]
+# Train on forecasts where available (see common.py): rows before the test period use the day-ahead forecast weather when the
+# archive has it; `W_obs` keeps the observed values so "observed weather" evaluations stay untouched.
+W_obs = W[WINDOW_WEATHER_COLS].copy()
+if WFC is not None and TRAIN_ON_FC:
+    _wuse = np.asarray(dates_all[W.di.values] < TEST_START) & WFC[WINDOW_WEATHER_COLS].notna().all(axis=1).values
+    W.loc[_wuse, WINDOW_WEATHER_COLS] = WFC.loc[_wuse, WINDOW_WEATHER_COLS].values
 W["split"] = np.where(d_train[W.di], "train", np.where(d_val[W.di], "val", np.where(d_test[W.di], "test", "none")))
 print(f"window samples: {W.split.value_counts().to_dict()}", flush=True)
 

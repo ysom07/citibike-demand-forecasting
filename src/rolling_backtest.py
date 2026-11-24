@@ -15,12 +15,19 @@ from windows import *  # noqa  (also brings in everything from common)
 
 FOLD_STARTS = list(pd.date_range("2024-09-01", "2025-02-01", freq="MS"))
 FOLD_ENDS = FOLD_STARTS[1:] + [pd.Timestamp("2025-03-01")]
-FEATS_H = [c for c in ALL_COLS if c not in ("prof_how", "prof_ratio", "station_mean")]
-FEATS_W = [c for c in FEATS if c != "station"]
-PARAMS_H = dict(objective="poisson", learning_rate=0.05, num_leaves=127, min_data_in_leaf=400, feature_fraction=0.6,
-                bagging_fraction=0.7, bagging_freq=1, lambda_l2=5.0, num_threads=8, verbose=-1, seed=0)
-PARAMS_W = dict(objective="regression_l1", learning_rate=0.03, num_leaves=63, min_data_in_leaf=50, feature_fraction=0.7,
-                bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, num_threads=8, verbose=-1, seed=0)
+FEATS_H = [c for c in (BASE_COLS if TUNED["hourly"]["feature_set"] == "v1" else ALL_COLS)
+           if c not in ("prof_how", "prof_ratio", "station_mean")] if TUNED else None
+FEATS_W = FEATS if TUNED["window"]["variant"] == "l2_station" else [c for c in FEATS if c != "station"]
+assert TUNED is not None, "run `python src/tune_config.py` first"
+_hp = dict(learning_rate=0.08, num_leaves=127, min_data_in_leaf=200, feature_fraction=0.8)  # same base as tune_config.py
+_hp.update({{"leaves": "num_leaves", "min_data": "min_data_in_leaf", "lr": "learning_rate", "ff": "feature_fraction"}.get(k, k): v
+            for k, v in TUNED["hourly"]["params"].items()})
+PARAMS_H = dict(objective="poisson", bagging_fraction=0.7, bagging_freq=1, lambda_l2=5.0, num_threads=8, verbose=-1, seed=0, **_hp)
+_wobj = {"l2_station": "regression", "l2": "regression", "huber": "huber", "l1": "regression_l1"}[TUNED["window"]["variant"]]
+PARAMS_W = dict(objective=_wobj, learning_rate=0.03, num_leaves=63, min_data_in_leaf=50, feature_fraction=0.7,
+                bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, num_threads=8, verbose=-1, seed=0,
+                **({"alpha": 10.0} if _wobj == "huber" else {}))
+WCOLS_H = [c for c in WEATHER_COLS if c in FEATS_H]  # the tuned feature set may not contain every weather feature
 K = 20
 rng = np.random.default_rng(0)
 
@@ -62,10 +69,11 @@ for ts, te in zip(FOLD_STARTS, FOLD_ENDS):
     dtr = lgb.Dataset(feat.loc[trm, FEATS_H], y[trm], categorical_feature=["station"])
     dva = lgb.Dataset(feat.loc[vam, FEATS_H], y[vam], reference=dtr)
     g = lgb.train(PARAMS_H, dtr, 2000, valid_sets=[dva], callbacks=[lgb.early_stopping(50, verbose=False)])
-    Xt = feat.loc[tem, FEATS_H]
+    Xt = feat.loc[tem, FEATS_H].copy()
+    Xt[WCOLS_H] = feat_obs.loc[tem, WCOLS_H].values  # "observed weather" evaluation uses the true weather
     pm = g.predict(Xt, num_iteration=g.best_iteration)
     Xf = Xt.copy()  # same model, but the weather inputs are the day-ahead FORECAST (what a deployed system would have)
-    Xf[WEATHER_COLS] = feat_fc.loc[tem, WEATHER_COLS].values
+    Xf[WCOLS_H] = feat_fc.loc[tem, WCOLS_H].values
     pf = g.predict(Xf, num_iteration=g.best_iteration)
     yt, pb = y[tem], base_h[tem]
     days, inv = np.unique(day_of_sample[tem], return_inverse=True)
@@ -90,7 +98,9 @@ for ts, te in zip(FOLD_STARTS, FOLD_ENDS):
     wd = lgb.Dataset(W.loc[wtr, FEATS_W], W.y_net[wtr])
     wv = lgb.Dataset(W.loc[wva, FEATS_W], W.y_net[wva], reference=wd)
     gw = lgb.train(PARAMS_W, wd, 4000, valid_sets=[wv], callbacks=[lgb.early_stopping(100, verbose=False)])
-    W.loc[wte, "pred_roll"] = gw.predict(W.loc[wte, FEATS_W], num_iteration=gw.best_iteration)
+    Xo = W.loc[wte, FEATS_W].copy()
+    Xo[WINDOW_WEATHER_COLS] = W_obs.loc[wte, WINDOW_WEATHER_COLS].values
+    W.loc[wte, "pred_roll"] = gw.predict(Xo, num_iteration=gw.best_iteration)
     Xw = W.loc[wte, FEATS_W].copy()
     Xw[WINDOW_WEATHER_COLS] = WFC.loc[wte, WINDOW_WEATHER_COLS].values  # forecast weather for the same rows
     W.loc[wte, "pred_roll_fc"] = gw.predict(Xw, num_iteration=gw.best_iteration)

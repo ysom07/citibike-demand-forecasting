@@ -18,17 +18,18 @@ rows = []
 
 # ---------------- hourly departures ----------------
 gDep = lgb.Booster(model_file=str(OUT / "lgbm_v2_seed0.txt"))
-X_obs = feat.loc[is_test, NOPROF]
+DEP_COLS = gDep.feature_name()  # the tuned departures model may use fewer features than the arrivals model
+X_obs = feat.loc[is_test, NOPROF]  # superset (also feeds the arrivals model)
 X_fc = X_obs.copy()
 X_fc[WEATHER_COLS] = feat_fc.loc[is_test, WEATHER_COLS].values
 assert not X_fc[WEATHER_COLS].isna().any().any(), "forecast weather missing in test period"
-p_obs, p_fc = gDep.predict(X_obs), gDep.predict(X_fc)
+p_obs, p_fc = gDep.predict(X_obs[DEP_COLS]), gDep.predict(X_fc[DEP_COLS])
 yt, base = y[is_test], feat.same_hour_4w.values[is_test]
 days, inv = np.unique(np.asarray(t_hours[is_test].normalize()), return_inverse=True)
 cnt = np.bincount(inv).astype(float)
 S = {k: np.bincount(inv, weights=np.abs(v - yt)) for k, v in {"base": base, "obs": p_obs, "fc": p_fc}.items()}
 idx = rng.integers(0, len(days), size=(2000, len(days)))
-print("=== HOURLY DEPARTURES, fixed test (59 days), LightGBM v2 seed 0 ===")
+print("=== HOURLY DEPARTURES, fixed test (59 days), tuned LightGBM seed 0 ===")
 for k, name in [("obs", "observed weather"), ("fc", "day-ahead FORECAST weather")]:
     gain = 1 - S[k].sum() / S["base"].sum()
     b = 1 - (S[k][idx].sum(1)) / (S["base"][idx].sum(1))
@@ -41,8 +42,8 @@ print(f"(baseline MAE {S['base'].sum() / cnt.sum():.4f})")
 # ---------------- rebalancing ----------------
 gArr = lgb.Booster(model_file=str(OUT / "lgbm_arrivals.txt"))
 gNet = lgb.Booster(model_file=str(OUT / "lgbm_netflow_direct.txt"))
-FEATS_D = [c for c in FEATS if c != "station"]  # the 'l1, no station id' variant chosen on validation
-log = open(OUT / "logs" / "24m_4_rebalance2.log").read()
+FEATS_D = gNet.feature_name()  # whichever variant tune_config.py chose
+log = open(OUT / "logs" / "36m_4_rebalance2.log").read()
 w_direct = [float(x) for x in re.findall(r"blend weight on direct model = ([0-9.]+)", log)]  # AM, PM (picked on validation)
 print(f"\nblend weights on the direct model (from the validation-based run): {w_direct}")
 

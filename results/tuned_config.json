@@ -1,0 +1,16 @@
+{
+  "tuned_on": "train < 2024-06-15, validation 2024-06-15 to 2024-07-31",
+  "hourly": {
+    "feature_set": "v1",
+    "grid": "regularised",
+    "params": {
+      "num_leaves": 127,
+      "min_data_in_leaf": 400,
+      "learning_rate": 0.05,
+      "feature_fraction": 0.6
+    }
+  },
+  "window": {
+    "variant": "l2_station"
+  }
+}

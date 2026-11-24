@@ -36,8 +36,12 @@ cands = {
     "huber(10), no station id": (no_station, "huber", {"alpha": 10.0}),
     "l1, no station id": (no_station, "regression_l1", {}),
 }
+# the variant was chosen on data before Sep 2024 (src/tune_config.py), not on the Nov-Dec validation days
+_key = {"l2_station": "l2, with station id", "l2": "l2, no station id", "huber": "huber(10), no station id", "l1": "l1, no station id"}
+assert TUNED is not None, "run `python src/tune_config.py` first"
+cands = {_key[TUNED["window"]["variant"]]: cands[_key[TUNED["window"]["variant"]]]}
 fits = {k: (fit_direct(k, f, o, **kw), f) for k, (f, o, kw) in cands.items()}
-best_k = min(fits, key=lambda k: fits[k][0][1])
+best_k = next(iter(fits))
 (gD, _), feats_D = fits[best_k]
 print(f"best on val: {best_k}", flush=True)
 gD.save_model(str(OUT / "lgbm_netflow_direct.txt"))
@@ -49,7 +53,8 @@ t0 = time.time()
 NOPROF = [c for c in ALL_COLS if c not in ("prof_how", "prof_ratio")]
 gDep = lgb.Booster(model_file=str(OUT / "lgbm_v2_seed0.txt"))
 gArr = lgb.Booster(model_file=str(OUT / "lgbm_arrivals.txt"))
-net_pred = gArr.predict(feat[NOPROF]) - gDep.predict(feat[NOPROF])
+DEP_COLS = gDep.feature_name()  # the tuned departures model may use a different feature set than the arrivals model
+net_pred = gArr.predict(feat[NOPROF]) - gDep.predict(feat[DEP_COLS])
 dp = pd.read_parquet(OUT / "v2_test_predictions.parquet")  # 3-seed departures on test
 assert (dp.station.values == S_idx[is_test]).all()
 net_pred[is_test] = gArr.predict(feat.loc[is_test, NOPROF]) - dp.lightgbm_v2.values

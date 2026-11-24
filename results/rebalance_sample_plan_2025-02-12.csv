@@ -1,33 +1,33 @@
 station,window,action,net_true,net_lightgbm,net_naive_4wk,station_name
-22,AM rush 06-10,RESTOCK (predicted to drain),-53.0,-72.2,-66.2,W 43 St & 10 Ave
-105,AM rush 06-10,RESTOCK (predicted to drain),-39.0,-62.1,-72.2,FDR Drive & E 35 St
-12,AM rush 06-10,RESTOCK (predicted to drain),-56.0,-58.8,-51.5,W 41 St & 8 Ave
-33,AM rush 06-10,RESTOCK (predicted to drain),-33.0,-52.9,-51.0,Christopher St & Greenwich St
-91,AM rush 06-10,RESTOCK (predicted to drain),-38.0,-51.4,-52.2,E 20 St & FDR Dr
-82,AM rush 06-10,RESTOCK (predicted to drain),-38.0,-50.3,-51.8,W 44 St & 11 Ave
-5,AM rush 06-10,RESTOCK (predicted to drain),-38.0,-43.5,-37.5,8 Ave & W 31 St
-16,AM rush 06-10,RESTOCK (predicted to drain),-32.0,-43.4,-38.5,12 Ave & W 40 St
-78,AM rush 06-10,REMOVE BIKES (predicted to fill),82.0,105.5,104.0,E 47 St & Park Ave
-66,AM rush 06-10,REMOVE BIKES (predicted to fill),98.0,105.5,110.0,North Moore St & Greenwich St
-18,AM rush 06-10,REMOVE BIKES (predicted to fill),68.0,78.6,78.0,1 Ave & E 68 St
-123,AM rush 06-10,REMOVE BIKES (predicted to fill),47.0,65.5,60.0,6 Ave & W 45 St
-108,AM rush 06-10,REMOVE BIKES (predicted to fill),54.0,64.9,61.0,9 Ave & W 33 St
-35,AM rush 06-10,REMOVE BIKES (predicted to fill),41.0,57.3,53.5,E 40 St & Park Ave
-152,AM rush 06-10,REMOVE BIKES (predicted to fill),39.0,56.9,57.2,E 40 St & 5 Ave
-96,AM rush 06-10,REMOVE BIKES (predicted to fill),53.0,54.6,36.5,Broadway & W 48 St
-66,PM rush 16-20,RESTOCK (predicted to drain),-102.0,-124.5,-119.2,North Moore St & Greenwich St
-78,PM rush 16-20,RESTOCK (predicted to drain),-69.0,-88.7,-104.5,E 47 St & Park Ave
-18,PM rush 16-20,RESTOCK (predicted to drain),-67.0,-69.9,-72.2,1 Ave & E 68 St
-96,PM rush 16-20,RESTOCK (predicted to drain),-37.0,-53.1,-32.2,Broadway & W 48 St
-189,PM rush 16-20,RESTOCK (predicted to drain),-44.0,-51.8,-49.5,W 33 St & 10 Ave
-35,PM rush 16-20,RESTOCK (predicted to drain),-37.0,-50.9,-45.0,E 40 St & Park Ave
-123,PM rush 16-20,RESTOCK (predicted to drain),-49.0,-49.1,-47.2,6 Ave & W 45 St
-152,PM rush 16-20,RESTOCK (predicted to drain),-53.0,-48.9,-49.8,E 40 St & 5 Ave
-22,PM rush 16-20,REMOVE BIKES (predicted to fill),42.0,58.9,70.2,W 43 St & 10 Ave
-105,PM rush 16-20,REMOVE BIKES (predicted to fill),37.0,56.4,64.0,FDR Drive & E 35 St
-12,PM rush 16-20,REMOVE BIKES (predicted to fill),32.0,40.9,36.8,W 41 St & 8 Ave
-3,PM rush 16-20,REMOVE BIKES (predicted to fill),37.0,35.3,22.8,11 Ave & W 41 St
-9,PM rush 16-20,REMOVE BIKES (predicted to fill),21.0,33.9,42.0,6 Ave & W 33 St
-16,PM rush 16-20,REMOVE BIKES (predicted to fill),37.0,33.6,37.5,12 Ave & W 40 St
-33,PM rush 16-20,REMOVE BIKES (predicted to fill),36.0,32.3,45.5,Christopher St & Greenwich St
-87,PM rush 16-20,REMOVE BIKES (predicted to fill),10.0,30.6,25.5,W 45 St & 8 Ave
+27,AM rush 06-10,RESTOCK (predicted to drain),-53.0,-63.8,-66.2,W 43 St & 10 Ave
+110,AM rush 06-10,RESTOCK (predicted to drain),-39.0,-60.8,-72.2,FDR Drive & E 35 St
+16,AM rush 06-10,RESTOCK (predicted to drain),-56.0,-53.3,-51.5,W 41 St & 8 Ave
+106,AM rush 06-10,RESTOCK (predicted to drain),-38.0,-49.1,-52.2,E 20 St & FDR Dr
+77,AM rush 06-10,RESTOCK (predicted to drain),-38.0,-45.2,-51.8,W 44 St & 11 Ave
+36,AM rush 06-10,RESTOCK (predicted to drain),-33.0,-43.4,-51.0,Christopher St & Greenwich St
+10,AM rush 06-10,RESTOCK (predicted to drain),-38.0,-40.0,-37.5,8 Ave & W 31 St
+171,AM rush 06-10,RESTOCK (predicted to drain),-36.0,-36.9,-38.0,E 2 St & Avenue C
+62,AM rush 06-10,REMOVE BIKES (predicted to fill),98.0,93.2,110.0,North Moore St & Greenwich St
+103,AM rush 06-10,REMOVE BIKES (predicted to fill),82.0,83.3,104.0,E 47 St & Park Ave
+3,AM rush 06-10,REMOVE BIKES (predicted to fill),68.0,74.0,78.0,1 Ave & E 68 St
+97,AM rush 06-10,REMOVE BIKES (predicted to fill),47.0,56.7,60.0,6 Ave & W 45 St
+218,AM rush 06-10,REMOVE BIKES (predicted to fill),39.0,50.1,57.2,E 40 St & 5 Ave
+94,AM rush 06-10,REMOVE BIKES (predicted to fill),53.0,49.2,36.5,Broadway & W 48 St
+24,AM rush 06-10,REMOVE BIKES (predicted to fill),41.0,48.7,53.5,E 40 St & Park Ave
+152,AM rush 06-10,REMOVE BIKES (predicted to fill),35.0,45.6,46.8,W 44 St & 5 Ave
+62,PM rush 16-20,RESTOCK (predicted to drain),-102.0,-115.5,-119.2,North Moore St & Greenwich St
+103,PM rush 16-20,RESTOCK (predicted to drain),-69.0,-100.3,-104.5,E 47 St & Park Ave
+3,PM rush 16-20,RESTOCK (predicted to drain),-67.0,-70.0,-72.2,1 Ave & E 68 St
+308,PM rush 16-20,RESTOCK (predicted to drain),-66.0,-62.2,-59.8,W 51 St & 6 Ave
+218,PM rush 16-20,RESTOCK (predicted to drain),-53.0,-57.0,-49.8,E 40 St & 5 Ave
+97,PM rush 16-20,RESTOCK (predicted to drain),-49.0,-50.7,-47.2,6 Ave & W 45 St
+217,PM rush 16-20,RESTOCK (predicted to drain),-44.0,-49.0,-49.5,W 33 St & 10 Ave
+24,PM rush 16-20,RESTOCK (predicted to drain),-37.0,-48.4,-45.0,E 40 St & Park Ave
+27,PM rush 16-20,REMOVE BIKES (predicted to fill),42.0,53.2,70.2,W 43 St & 10 Ave
+110,PM rush 16-20,REMOVE BIKES (predicted to fill),37.0,49.1,64.0,FDR Drive & E 35 St
+16,PM rush 16-20,REMOVE BIKES (predicted to fill),32.0,33.4,36.8,W 41 St & 8 Ave
+5,PM rush 16-20,REMOVE BIKES (predicted to fill),21.0,30.6,42.0,6 Ave & W 33 St
+87,PM rush 16-20,REMOVE BIKES (predicted to fill),18.0,29.6,32.8,8 Ave & W 33 St
+36,PM rush 16-20,REMOVE BIKES (predicted to fill),36.0,26.4,45.5,Christopher St & Greenwich St
+11,PM rush 16-20,REMOVE BIKES (predicted to fill),37.0,25.6,37.5,12 Ave & W 40 St
+77,PM rush 16-20,REMOVE BIKES (predicted to fill),29.0,23.4,37.0,W 44 St & 11 Ave
