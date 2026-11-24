@@ -1,11 +1,12 @@
 name: Retrain on latest Citi Bike data
 
-# Citi Bike publishes one data file per month, so the refresh is monthly (not nightly).
+# Manual only. Citi Bike publishes one data file per month, so a monthly refresh is the natural cadence, but the schedule is
+# switched off until this workflow has been run end to end once: it downloads ~15 GB and needs roughly 2-3 hours on a
+# 2-core runner, close to the 300-minute limit below. To re-enable, add under `on:`
+#   schedule:
+#     - cron: "0 6 20 * *"
 # Rebuilds the last 36 published months, retrains every model and uploads fresh serving artifacts.
-# NOTE: written but not yet run on GitHub Actions. Expect roughly 2-3 hours on a CPU runner (about 2 hours of compute on a laptop plus ~15 GB of downloads).
 on:
-  schedule:
-    - cron: "0 6 20 * *"
   workflow_dispatch:
 
 jobs:

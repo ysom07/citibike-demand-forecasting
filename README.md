@@ -31,7 +31,7 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
 
 ```
  Citi Bike S3 trip files          Open-Meteo APIs
- (monthly zips, ~80M trips)       (observed + day-ahead forecast weather)
+ (monthly zips, ~111M trips)      (observed + day-ahead forecast weather)
           │                                   │
           ▼                                   ▼
   src/build_dataset.py  (DuckDB)      src/fetch_weather.py
@@ -57,7 +57,7 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
                                      │
         ┌────────────────────────────┼───────────────────────────┐
         ▼                            ▼                           ▼
- Evaluation                  results/serving/ (Parquet)     CI + monthly retrain
+ Evaluation                  results/serving/ (Parquet)     CI + manual retrain
  bootstrap CIs, rolling      committed backtest artifacts   (GitHub Actions)
  backtest, weather ablation          │
                                      ▼
@@ -73,7 +73,7 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
 - **LightGBM with a Poisson objective** because hourly counts are small non-negative integers; it is the main model.
 - **Day-ahead features only:** every demand feature is at least 24 hours old, so nothing leaks from the forecast day.
 - **Serving from committed artifacts** so anyone can run the API and app without downloading data or retraining.
-- **One config file** (`src/pipeline_config.py`) defines the data window and splits, so the monthly retrain workflow can roll the window forward.
+- **One config file** (`src/pipeline_config.py`) defines the data window and splits, so the retrain workflow can roll the window forward.
 
 ## Results
 
@@ -201,7 +201,7 @@ make api       # terminal 1: http://127.0.0.1:8000/docs
 make app       # terminal 2: http://localhost:8501
 ```
 
-Or with Docker: `docker compose up --build` (API on :8000, app on :8501). The image builds and both services pass a smoke test.
+Or with Docker: `docker compose up --build` (API on :8000, app on :8501). The image builds and both services pass a smoke test (rebuilt and re-checked against the current artifacts).
 
 Reproduce everything from raw data (about 15 GB of downloads, one file at a time, about 4 GB of free disk needed at any moment; roughly 2 hours of compute on a laptop CPU):
 
@@ -233,7 +233,7 @@ The data window and split dates live in `src/pipeline_config.py` (override with 
 - Training covers two earlier winters, so cold-weather behavior is better covered than before but still thinly sampled.
 - Rolling folds use a single LightGBM (no CNN, no seed averaging), so they are slightly conservative.
 - The CNN's weather inputs are observed weather (only the LightGBM models train on forecasts).
-- The retrain workflow (`.github/workflows/retrain.yml`) is written but not yet run on GitHub.
+- The retrain workflow (`.github/workflows/retrain.yml`) is manual-only and has not yet been run on GitHub; its monthly schedule is switched off until it has had one full test run (about 15 GB of downloads and 2-3 hours on a CPU runner).
 
 </details>
 
