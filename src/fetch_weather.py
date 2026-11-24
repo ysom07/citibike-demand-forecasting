@@ -25,15 +25,19 @@ if forecast:
     base, hourly, out = "https://previous-runs-api.open-meteo.com/v1/forecast", [v + "_previous_day1" for v in VARS], PROC / "weather_forecast.parquet"
 else:
     base, hourly, out = "https://archive-api.open-meteo.com/v1/archive", VARS, PROC / "weather.parquet"
-params = {
-    "latitude": 40.78, "longitude": -73.97,  # Central Park area
-    "start_date": start, "end_date": end, "hourly": ",".join(hourly), "timezone": "America/New_York",
-}
-with urllib.request.urlopen(base + "?" + urllib.parse.urlencode(params), timeout=120) as r:
-    h = json.load(r)["hourly"]
-df = pd.DataFrame(h).rename(columns={"time": "hour"})
-df.columns = [c.replace("_previous_day1", "") for c in df.columns]
-df["hour"] = pd.to_datetime(df["hour"])
+# Three points (Manhattan, Brooklyn, Queens/LaGuardia); the city weather is their hourly mean.
+POINTS = [(40.78, -73.97), (40.68, -73.96), (40.77, -73.87)]
+frames = []
+for lat, lon in POINTS:
+    params = {"latitude": lat, "longitude": lon, "start_date": start, "end_date": end,
+              "hourly": ",".join(hourly), "timezone": "America/New_York"}
+    with urllib.request.urlopen(base + "?" + urllib.parse.urlencode(params), timeout=300) as r:
+        h = json.load(r)["hourly"]
+    f = pd.DataFrame(h).rename(columns={"time": "hour"})
+    f.columns = [c.replace("_previous_day1", "") for c in f.columns]
+    f["hour"] = pd.to_datetime(f["hour"])
+    frames.append(f.set_index("hour"))
+df = sum(frames[1:], frames[0]).div(len(frames)).reset_index()  # NaN stays NaN if any point is missing
 out.parent.mkdir(parents=True, exist_ok=True)
 df.to_parquet(out, index=False)
 print(f"{'forecast' if forecast else 'observed'}: {len(df):,} hourly rows {df.hour.min()} -> {df.hour.max()}; nulls:\n{df.isna().sum()}")

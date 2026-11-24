@@ -1,0 +1,7 @@
+[common] weather features = day-ahead forecast on 3,261,600 of 9,686,400 pre-test rows
+[common] 400 stations x 26304h; train/val/test = 9,244,800/441,600/566,400; 21 base + 11 new features
+with weather  iters=1280 test MAE=1.6252  gain vs baseline 15.3% [12.6, 18.1]  (118s)
+NO weather    iters=1998 test MAE=1.7166  gain vs baseline 10.5% [8.0, 13.0]  (145s)
+
+weather's own contribution (MAE reduction of 'with' vs 'no weather'): 5.3% [2.2, 8.9]
+done

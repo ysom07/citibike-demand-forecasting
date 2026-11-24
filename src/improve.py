@@ -46,20 +46,16 @@ CONFIGS = {
 }
 runs = {k: fit(k, c, o) for k, (c, o) in CONFIGS.items()}
 
-best_tag = min(runs, key=lambda k: metrics(k, runs[k][1], is_val)["poisson_dev"])
-use_cols, use_off = CONFIGS[best_tag]
-print(f"best stage-1 on val: {best_tag}", flush=True)
-
-# ---- stage 2: small hyperparameter search ----
-print("--- stage 2: tuning (val) ---", flush=True)
-# Reduced grid: the two best settings from the 12-month search (the full 4-point grid is in the archived log)
-grid = [dict(leaves=255, min_data=100, lr=0.05), dict(leaves=127, min_data=400, lr=0.05, ff=0.6)]
-cand = {"default": runs[best_tag]}
-for i, kw in enumerate(grid):
-    cand[f"tune{i}:{kw}"] = fit(f"tune{i} {kw}", use_cols, use_off, **kw)
-best_cfg = min(cand, key=lambda k: metrics(k, cand[k][1], is_val)["poisson_dev"])
-print(f"best config on val: {best_cfg}", flush=True)
-kw_best = {} if best_cfg == "default" else grid[int(best_cfg.split(":")[0][4:])]
+# Features and hyperparameters were chosen BEFORE looking at this validation window (src/tune_config.py, data up to Jul 2024),
+# so the Nov-Dec validation days are used only for early stopping and the blend weight.
+assert TUNED is not None, "run `python src/tune_config.py` first"
+TUNE_GRID = {"default": {}, "big_leaves": dict(leaves=255, min_data=100, lr=0.05),
+             "regularised": dict(leaves=127, min_data=400, lr=0.05, ff=0.6)}
+use_cols = NOPROF if TUNED["hourly"]["feature_set"] == "v2" else BASE_COLS
+use_off = False
+kw_best = TUNE_GRID[TUNED["hourly"]["grid"]]
+best_tag = f"tuned: feats={TUNED['hourly']['feature_set']}, grid={TUNED['hourly']['grid']}"
+print(f"config from tune_config.py: {best_tag}", flush=True)
 
 # ---- stage 3: seed average ----
 print("--- stage 3: 3-seed average ---", flush=True)

@@ -1,0 +1,73 @@
+[common] weather features = day-ahead forecast on 3,261,600 of 9,686,400 pre-test rows
+[common] 400 stations x 26304h; train/val/test = 9,244,800/441,600/566,400; 21 base + 11 new features
+ Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:59: RuntimeWarning: Mean of empty slice.
+  prev7 = np.array([tday[max(d - 7, 0):d].mean() for d in range(NDAY)])
+/opt/anaconda3/lib/python3.13/site-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in divide
+  ret = ret.dtype.type(ret / rcount)
+ Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:64: RuntimeWarning: Mean of empty slice.
+  fprev7 = np.array([ft.mean(1)[max(d - 7, 0):d].mean() for d in range(NDAY)])
+window samples: {'train': 770400, 'test': 47200, 'val': 36800}
+[2024-09] hourly MAE baseline 3.541 -> lightgbm 2.974 (observed wx) / 3.078 (forecast wx)  gain 16.0% [12.8, 19.4] / 13.1% [10.2, 16.3]  (1999 iters, 161s)
+[2024-09] rebalancing done (165s total)
+[2024-10] hourly MAE baseline 3.035 -> lightgbm 2.750 (observed wx) / 2.724 (forecast wx)  gain 9.4% [7.6, 11.4] / 10.2% [8.6, 12.0]  (495 iters, 48s)
+[2024-10] rebalancing done (56s total)
+[2024-11] hourly MAE baseline 3.616 -> lightgbm 2.408 (observed wx) / 2.404 (forecast wx)  gain 33.4% [23.7, 42.2] / 33.5% [24.1, 42.3]  (1805 iters, 162s)
+[2024-11] rebalancing done (171s total)
+[2024-12] hourly MAE baseline 2.780 -> lightgbm 1.867 (observed wx) / 1.904 (forecast wx)  gain 32.9% [25.6, 40.0] / 31.5% [24.5, 38.4]  (1796 iters, 174s)
+[2024-12] rebalancing done (179s total)
+[2025-01] hourly MAE baseline 1.925 -> lightgbm 1.616 (observed wx) / 1.630 (forecast wx)  gain 16.1% [12.4, 20.2] / 15.4% [11.1, 19.9]  (670 iters, 77s)
+[2025-01] rebalancing done (79s total)
+[2025-02] hourly MAE baseline 1.911 -> lightgbm 1.694 (observed wx) / 1.708 (forecast wx)  gain 11.4% [7.9, 15.0] / 10.6% [7.2, 14.2]  (219 iters, 32s)
+[2025-02] rebalancing done (39s total)
+
+=== HOURLY DEPARTURES, rolling-origin (LightGBM vs 4-week same-hour baseline) ===
+   fold  train_rows  MAE_baseline  MAE_lightgbm  gain  ci_lo  ci_hi  MAE_lightgbm_fc  gain_fc  ci_lo_fc  ci_hi_fc
+2024-09     8380800         3.541         2.974 0.160  0.128  0.194            3.078    0.131     0.102     0.163
+2024-10     8668800         3.035         2.750 0.094  0.076  0.114            2.724    0.102     0.086     0.120
+2024-11     8966400         3.616         2.408 0.334  0.237  0.422            2.404    0.335     0.241     0.423
+2024-12     9254400         2.780         1.867 0.329  0.256  0.400            1.904    0.315     0.245     0.384
+2025-01     9552000         1.925         1.616 0.161  0.124  0.202            1.630    0.154     0.111     0.199
+2025-02     9849600         1.911         1.694 0.114  0.079  0.150            1.708    0.106     0.072     0.142
+
+POOLED over 181 test days (observed weather): MAE gain 20.9%  95% CI [18.0, 24.1]; folds with gain > 0: 6/6; min 9.4%, max 33.4%
+POOLED with day-ahead FORECAST weather: MAE gain 20.1%  95% CI [17.0, 23.2]; folds with gain > 0: 6/6; min 10.2%, max 33.5%
+
+=== REBALANCING, rolling-origin (direct net-flow model vs 4-week baseline) ===
+window                AM rush 06-10  PM rush 16-20
+net_MAE_baseline              6.968          7.864
+net_MAE_direct                5.851          6.787
+net_MAE_direct_fc             5.855          6.777
+drain_P@20_baseline           0.568          0.523
+drain_P@20_direct             0.601          0.570
+drain_P@20_direct_fc          0.604          0.571
+fill_P@20_baseline            0.596          0.413
+fill_P@20_direct              0.627          0.449
+fill_P@20_direct_fc           0.627          0.449
+
+per fold (net-flow MAE baseline -> direct observed wx -> direct forecast wx):
+   fold        window  net_MAE_baseline  net_MAE_direct  net_MAE_direct_fc
+2024-09 AM rush 06-10             8.024           6.621              6.645
+2024-09 PM rush 16-20             9.439           7.940              7.959
+2024-10 AM rush 06-10             6.491           5.941              5.911
+2024-10 PM rush 16-20             8.413           7.532              7.539
+2024-11 AM rush 06-10             8.182           6.011              6.020
+2024-11 PM rush 16-20             8.870           6.996              6.839
+2024-12 AM rush 06-10             7.118           5.202              5.301
+2024-12 PM rush 16-20             7.461           6.022              6.105
+2025-01 AM rush 06-10             6.289           6.440              6.428
+2025-01 PM rush 16-20             6.771           6.643              6.644
+2025-02 AM rush 06-10             5.705           4.892              4.826
+2025-02 PM rush 16-20             6.231           5.586              5.577
+
+POOLED top-20 precision difference (direct - baseline), bootstrap over test days (95% CI):
+AM rush 06-10 drain: +0.033 [+0.024, +0.043] *
+AM rush 06-10 fill : +0.032 [+0.022, +0.042] *
+PM rush 16-20 drain: +0.048 [+0.036, +0.060] *
+PM rush 16-20 fill : +0.036 [+0.025, +0.047] *
+
+POOLED top-20 precision difference (direct_fc - baseline), bootstrap over test days (95% CI):
+AM rush 06-10 drain: +0.036 [+0.027, +0.046] *
+AM rush 06-10 fill : +0.031 [+0.020, +0.042] *
+PM rush 16-20 drain: +0.048 [+0.036, +0.061] *
+PM rush 16-20 fill : +0.036 [+0.025, +0.046] *
+done

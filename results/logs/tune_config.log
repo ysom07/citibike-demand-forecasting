@@ -1,0 +1,38 @@
+[common] weather features = day-ahead forecast on 1,792,800 of 8,217,600 pre-test rows
+[common] 400 stations x 21960h; train/val/test = 7,766,400/451,200/297,600; 21 base + 11 new features
+ Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:59: RuntimeWarning: Mean of empty slice.
+  prev7 = np.array([tday[max(d - 7, 0):d].mean() for d in range(NDAY)])
+/opt/anaconda3/lib/python3.13/site-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in divide
+  ret = ret.dtype.type(ret / rcount)
+ Support/Claude/scratch-workspaces/df55fc44-95ef-4a77-828d-70586de75b9d/acc4f63e-85e6-41dc-a8e2-ab5f40d556cf/scratch-2026-11-22-5512fe/src/windows.py:64: RuntimeWarning: Mean of empty slice.
+  fprev7 = np.array([ft.mean(1)[max(d - 7, 0):d].mean() for d in range(NDAY)])
+window samples: {'train': 647200, 'val': 37600, 'test': 24800}
+tuning split: train < 2024-06-15 <= val < 2024-08-01 <= holdout
+hourly  feats=v1  grid=default      iters= 947 val dev=1.9263 MAE=2.8468
+hourly  feats=v1  grid=big_leaves   iters=1121 val dev=1.9183 MAE=2.8408
+hourly  feats=v1  grid=regularised  iters=1873 val dev=1.9073 MAE=2.8312
+hourly  feats=v2  grid=default      iters=1099 val dev=1.9318 MAE=2.8562
+hourly  feats=v2  grid=big_leaves   iters=1117 val dev=1.9377 MAE=2.8618
+hourly  feats=v2  grid=regularised  iters=1996 val dev=1.9192 MAE=2.8493
+best hourly: feats=v1 grid=regularised (val dev 1.9073)
+window  l2_station  iters=1676 val net MAE=6.8624
+window  l2          iters=1323 val net MAE=6.9222
+window  huber       iters=3361 val net MAE=6.8792
+window  l1          iters=2878 val net MAE=6.8746
+best window model: l2_station (val net MAE 6.8624)
+{
+  "tuned_on": "train < 2024-06-15, validation 2024-06-15 to 2024-07-31",
+  "hourly": {
+    "feature_set": "v1",
+    "grid": "regularised",
+    "params": {
+      "num_leaves": 127,
+      "min_data_in_leaf": 400,
+      "learning_rate": 0.05,
+      "feature_fraction": 0.6
+    }
+  },
+  "window": {
+    "variant": "l2_station"
+  }
+}

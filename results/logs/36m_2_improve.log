@@ -1,0 +1,58 @@
+[common] weather features = day-ahead forecast on 3,261,600 of 9,686,400 pre-test rows
+[common] 400 stations x 26304h; train/val/test = 9,244,800/441,600/566,400; 21 base + 11 new features
+--- stage 1: features / offset (val) ---
+v1 feats, no offset                    iters= 668 val MAE=1.9916 dev=1.7566 (132s)
+v2 feats minus profile, no offset      iters=1321 val MAE=1.9566 dev=1.7075 (258s)
+config from tune_config.py: tuned: feats=v1, grid=regularised
+--- stage 3: 3-seed average ---
+final seed0                            iters=1280 val MAE=1.9865 dev=1.7513 (244s)
+final seed1                            iters=1162 val MAE=1.9920 dev=1.7575 (226s)
+final seed2                            iters=1097 val MAE=1.9931 dev=1.7588 (215s)
+blend weight on CNN (picked on val): 0.5
+
+=== OVERALL (v2) ===
+              model    MAE   RMSE   WAPE  poisson_dev split
+naive_4wk_same_hour 3.1604 5.0766 0.6947       4.3958   val
+       naive_lag168 3.1671 5.2005 0.6962      13.7513   val
+        lightgbm_v1 1.9916 3.1546 0.4378       1.7566   val
+        lightgbm_v2 1.9880 3.1445 0.4370       1.7522   val
+       temporal_cnn 1.9826 3.1752 0.4358       1.7456   val
+              blend 1.9333 3.0545 0.4250       1.6634   val
+naive_4wk_same_hour 1.9185 3.0289 0.4864       2.5829  test
+       naive_lag168 2.3793 3.8606 0.6033      12.0523  test
+        lightgbm_v1 1.6279 2.5668 0.4127       1.3764  test
+        lightgbm_v2 1.6231 2.5632 0.4115       1.3673  test
+       temporal_cnn 1.6760 2.6878 0.4249       1.4727  test
+              blend 1.6213 2.5741 0.4111       1.3665  test
+
+=== TEST MAE improvement vs strongest naive baseline (bootstrap over days, 95% CI) ===
+lightgbm_v1     15.1%  [12.4%, 17.9%]
+lightgbm_v2     15.4%  [12.7%, 18.2%]
+temporal_cnn    12.6%  [9.3%, 16.2%]
+blend           15.5%  [12.5%, 18.6%]
+blend vs lightgbm_v1: 0.4% [-0.4%, 1.2%]
+
+=== TEST MAE BY SEGMENT ===
+model             blend  lightgbm_v1  lightgbm_v2  naive_4wk_same_hour  temporal_cnn
+segment                                                                             
+cold (<0C)        1.430        1.438        1.433                1.676         1.482
+rain (>=0.5mm)    1.144        1.183        1.172                1.971         1.149
+rush 7-9 & 17-19  2.381        2.388        2.380                2.890         2.495
+snow (>0)         1.245        1.267        1.252                1.966         1.280
+weekday           1.674        1.679        1.675                1.988         1.736
+weekend           1.480        1.489        1.485                1.733         1.514
+
+top features v2 (gain share):
+ same_hour_4w     0.584
+lag_24           0.123
+lag_168          0.086
+lag_336          0.047
+hour             0.034
+station          0.026
+precip_3h        0.016
+temp             0.014
+mean_last_day    0.011
+dow              0.011
+precip           0.008
+lag_72           0.007
+done

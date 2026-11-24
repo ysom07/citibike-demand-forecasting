@@ -16,15 +16,21 @@ PROC = ROOT / "data" / "processed"
 OUT = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 N_ST = 400
-from pipeline_config import T0, T1, TEST_START, VAL_START  # noqa: E402
+from pipeline_config import T0, T1, TEST_START, VAL_START, SELECT_END  # noqa: E402
 MIN_T = 672
+# Features / hyperparameters chosen on data before the first rolling fold (src/tune_config.py); None until that has been run.
+import json  # noqa: E402
+_tc = OUT / "tuned_config.json"
+TUNED = json.loads(_tc.read_text()) if _tc.exists() else None
 
 hours = pd.date_range(T0, T1, freq="h")
 T = len(hours)
 panel = duckdb.sql(
     f"select * from '{PROC}/panel_hourly.parquet' where hour >= '{T0}' and hour <= '{T1}'"
 ).df()
-ids = panel.groupby("station_id").departures.sum().nlargest(N_ST).index.to_list()
+# The 400 stations are chosen from trips BEFORE the first rolling fold (and before validation), never from test days.
+_sel_end = min(SELECT_END, VAL_START)
+ids = panel[panel.hour < _sel_end].groupby("station_id").departures.sum().nlargest(N_ST).index.to_list()
 sid = {s: i for i, s in enumerate(ids)}
 p = panel[panel.station_id.isin(sid)]
 _si = p.station_id.map(sid).values
@@ -131,6 +137,18 @@ if _fc_path.exists():
         "temp_anom": fc_raw[0] - _t.rolling(168).mean().shift(24).values, "temp_d24": (_t - _t.shift(24)).values,
         "precip_24h": _p.rolling(24, min_periods=1).sum().values}
     feat_fc = pd.DataFrame({k: np.asarray(v, dtype=np.float32)[T_idx] for k, v in _fc_hourly.items()})[WEATHER_COLS]
+
+# ---- train on forecasts where they exist ----
+# `feat_obs` keeps the observed weather (used to evaluate "observed weather" columns). Rows BEFORE the test period then get the
+# day-ahead forecast wherever the archive has one (complete from Feb 2024), so the model learns from the same noisy inputs it
+# will see in deployment; earlier rows keep observed weather. Set CITIBIKE_TRAIN_ON_FC=0 to disable.
+import os  # noqa: E402
+feat_obs = feat[WEATHER_COLS].copy()
+TRAIN_ON_FC = feat_fc is not None and os.environ.get("CITIBIKE_TRAIN_ON_FC", "1") != "0"
+if TRAIN_ON_FC:
+    _use = (np.asarray(t_hours < TEST_START)) & feat_fc.notna().all(axis=1).values
+    feat.loc[_use, WEATHER_COLS] = feat_fc.loc[_use, WEATHER_COLS].values
+    print(f"[common] weather features = day-ahead forecast on {_use.sum():,} of {(t_hours < TEST_START).sum():,} pre-test rows", flush=True)
 
 
 def metrics(name, pred, mask):

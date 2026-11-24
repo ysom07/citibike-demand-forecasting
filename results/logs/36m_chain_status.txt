@@ -1,0 +1,16 @@
+START 1_train_eval 10:29
+START 2_improve 10:56
+START 3_rebalance 11:16
+START 4_rebalance2 11:23
+FAILED 4_rebalance2 (feature-set mismatch, fixed)
+RESUME at step 4
+START 4_rebalance2 23:21
+START 5_rolling 08:44
+FAILED 5_rolling
+RESUME at step 5 (feature-subset fixes)
+START 5_rolling 08:52
+START 6_eval_forecast_wx 09:03
+START 7_ablation_weather 09:04
+FAILED 7_ablation_weather
+ablation exit 0
+note: the log of step 1 (train_eval) was overwritten by an aborted restart; its outputs are results/overall_metrics.csv etc.
