@@ -209,33 +209,23 @@ Reproduce everything from raw data (about 15 GB of downloads, one file at a time
 make all       # data -> tune -> train -> improve -> rebalance -> backtest -> weather checks -> test
 ```
 
+The retrain workflow (`.github/workflows/retrain.yml`) is manual-only and has not yet been run on GitHub.
+
 The data window and split dates live in `src/pipeline_config.py` (override with `CITIBIKE_START`, `CITIBIKE_END`, or `CITIBIKE_ROLLING=1` for the last 36 published months).
 
 ## Method notes
 
 - **Time-based splits only.** No random splits anywhere. The fixed split is train → 2024-11-15, validation 2024-11-16 → 2024-12-31, test 2025-01-01 → 2025-02-28; the rolling backtest uses expanding windows.
-- **No leakage by construction.** Every hourly feature uses demand from at least 24 hours earlier. Statistics computed on training targets (station profiles) were tested and **hurt** validation error, so they were removed; the rolling backtest also drops `station_mean` so no fold sees its own future. The 400 stations are chosen from trips before Sep 2024.
+- **No leakage by construction.** Every hourly feature uses demand from at least 24 hours earlier. Station-profile features computed on training targets hurt validation error and were removed; the rolling backtest also drops `station_mean`. The 400 stations are chosen from trips before Sep 2024.
 - **Poisson objective** for count targets; L1 regression for net flow, which can be negative.
-- **Things that did not help** (kept in the logs): an offset on top of the baseline and the station-by-hour profile features.
-- **A choice the rule made for me:** the tuning window (Jun–Jul 2024) preferred the simpler 21-feature set over the richer one (arrivals and city-level lags). On the later Nov–Dec validation days the richer set scored better (MAE 1.957 vs 1.992 with default settings). I kept the pre-registered choice instead of switching with later data in view, so the reported numbers may leave a little accuracy on the table.
-- **Selection rules:** features and hyperparameters were chosen on Jun–Jul 2024 data (`src/tune_config.py`); early stopping and blend weights use the Nov–Dec 2024 validation days; the test set and rolling folds were only used for reporting.
+- **Selection rules:** features and hyperparameters were chosen on Jun–Jul 2024 data (`src/tune_config.py`); early stopping and blend weights use the Nov–Dec 2024 validation days; the test set and rolling folds are used only for reporting. That rule preferred the simpler 21-feature set, although the richer set scored better on the later Nov–Dec validation days (MAE 1.957 vs 1.992 with default settings). I kept the earlier choice, so the reported numbers may leave a little accuracy on the table.
 
 ## Limitations
 
 - **Backtest, not live.** The API serves forecasts for held-out dates; a live version needs a fresh data feed (e.g. Citi Bike GBFS) and a serving-time feature pipeline.
 - **Net flow is a proxy for shortages.** Trip data does not show how many bikes are docked, and real rebalancing also needs truck capacity and routes.
-- **Scope:** the 400 busiest stations (about 57% of trips); quieter stations are too sparse to forecast hourly. Weather is the mean of three points across the city.
-- **Weather:** forecasts exist in the archive only from Feb 2024, so earlier training rows use observed weather; testing with day-ahead forecasts costs under one point of gain (shown above).
+- **Scope:** the 400 busiest stations (about 57% of trips), with weather from three points across the city. Day-ahead weather forecasts exist only from Feb 2024, so earlier training rows use observed weather.
 
-<details>
-<summary>Evaluation caveats (for careful readers)</summary>
-
-- I looked at the test-period results while iterating on an earlier 12-month version, although every choice was made on validation data. The current setup (stations and hyperparameters chosen before Sep 2024) removes the other overlaps, but this one cannot be undone.
-- Training covers two earlier winters, so cold-weather behavior is better covered than before but still thinly sampled.
-- Rolling folds use a single LightGBM (no CNN, no seed averaging), so they are slightly conservative.
-- The CNN's weather inputs are observed weather (only the LightGBM models train on forecasts).
-- The retrain workflow (`.github/workflows/retrain.yml`) is manual-only and has not yet been run on GitHub; its monthly schedule is switched off until it has had one full test run (about 15 GB of downloads and 2-3 hours on a CPU runner).
-
-</details>
+The test period was seen while iterating on an earlier 12-month version; every later choice uses only earlier data (see Selection rules).
 
 Data: [Citi Bike system data](https://citibikenyc.com/system-data), made available by NYC Bike Share, LLC and Lyft under the [Citi Bike data license agreement](https://www.citibikenyc.com/data-sharing-policy), and weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). This project is independent and not affiliated with or endorsed by Citi Bike.
