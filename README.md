@@ -228,4 +228,8 @@ The data window and split dates live in `src/pipeline_config.py` (override with 
 
 The test period was seen while iterating on an earlier 12-month version; every later choice uses only earlier data (see Selection rules).
 
+## License
+
+Code is released under the [MIT License](LICENSE). The Citi Bike and Open-Meteo data are covered by their own terms (below).
+
 Data: [Citi Bike system data](https://citibikenyc.com/system-data), made available by NYC Bike Share, LLC and Lyft under the [Citi Bike data license agreement](https://www.citibikenyc.com/data-sharing-policy), and weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). This project is independent and not affiliated with or endorsed by Citi Bike.
