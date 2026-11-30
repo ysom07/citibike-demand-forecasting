@@ -1,8 +1,8 @@
 """Fetch hourly NYC weather from Open-Meteo.
 
 Usage:
-  python fetch_weather.py 2023-03-01 2025-02-28            # observed weather  -> data/processed/weather.parquet
-  python fetch_weather.py 2023-03-01 2025-02-28 forecast   # day-ahead forecasts -> data/processed/weather_forecast.parquet
+  python fetch_weather.py 2022-03-01 2025-02-28            # observed weather  -> data/processed/weather.parquet
+  python fetch_weather.py 2022-03-01 2025-02-28 forecast   # day-ahead forecasts -> data/processed/weather_forecast.parquet
 
 Forecast mode uses Open-Meteo's Previous Runs API (`*_previous_day1`: the forecast issued one day before the valid hour).
 It is complete only from Feb 2024; earlier hours (and all non-temperature variables before then) are left empty.

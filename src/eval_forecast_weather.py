@@ -4,7 +4,6 @@ Models are unchanged (trained on observed weather). Only the weather inputs of t
 that Open-Meteo issued one day earlier, which is what a deployed system would have. Reports hourly departures and
 rush-hour rebalancing, observed-weather vs forecast-weather, against the 4-week baseline.
 """
-import re
 
 import lightgbm as lgb
 import numpy as np
@@ -43,9 +42,10 @@ print(f"(baseline MAE {S['base'].sum() / cnt.sum():.4f})")
 gArr = lgb.Booster(model_file=str(OUT / "lgbm_arrivals.txt"))
 gNet = lgb.Booster(model_file=str(OUT / "lgbm_netflow_direct.txt"))
 FEATS_D = gNet.feature_name()  # whichever variant tune_config.py chose
-log = open(OUT / "logs" / "36m_4_rebalance2.log").read()
-w_direct = [float(x) for x in re.findall(r"blend weight on direct model = ([0-9.]+)", log)]  # AM, PM (picked on validation)
-print(f"\nblend weights on the direct model (from the validation-based run): {w_direct}")
+import json  # noqa: E402
+_bw = json.loads((OUT / "blend_weights.json").read_text())  # written by rebalance2.py (picked on validation)
+w_direct = [_bw[k] for k in WIN]  # AM, PM
+print(f"\nblend weights on the direct model (picked on validation, from rebalance2.py): {w_direct}")
 
 te_rows = np.asarray(W.split == "test")
 Wt_obs = W.loc[te_rows, FEATS_D]

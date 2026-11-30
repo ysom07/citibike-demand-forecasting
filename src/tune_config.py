@@ -1,7 +1,7 @@
 """Choose features and hyperparameters using ONLY data before the first rolling-backtest fold (Sep 2024).
 
 Why: earlier versions tuned on Nov-Dec 2024 validation days, which overlap the Nov/Dec rolling folds. Here the choices are made on
-train = Mar 2022 .. 2024-06-14, validation = 2024-06-15 .. 2024-07-31 (Aug 2024 is a hold-out report), and written to
+train = start of data .. 2024-06-14, validation = 2024-06-15 .. 2024-07-31 (Aug 2024 is a hold-out report); dates shown are for the default window, and written to
 results/tuned_config.json. improve.py, rebalance2.py and rolling_backtest.py read that file.
 
 It re-launches itself with the tuning split in the environment, so just run:  python src/tune_config.py
@@ -15,8 +15,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 if os.environ.get("_TUNE_CHILD") != "1":
-    env = {**os.environ, "_TUNE_CHILD": "1", "CITIBIKE_ROLLING": "0", "CITIBIKE_END": "2024-08-31",
-           "CITIBIKE_VAL_START": "2024-06-15", "CITIBIKE_TEST_START": "2024-08-01", "CITIBIKE_SELECT_END": "2024-06-15"}
+    # Tuning window, derived from the pipeline window so it also works when the window rolls forward (CITIBIKE_ROLLING=1).
+    # With the default window: data up to 2024-08-31, validation 2024-06-15 .. 2024-07-31, August 2024 is a hold-out.
+    import pandas as pd
+    sys.path.insert(0, str(HERE))
+    from pipeline_config import SELECT_END, START
+    tune_end = SELECT_END                       # = first rolling fold start - 1 day
+    val_start, holdout = tune_end - pd.Timedelta(days=77), tune_end - pd.Timedelta(days=30)
+    env = {**os.environ, "_TUNE_CHILD": "1", "CITIBIKE_ROLLING": "0", "CITIBIKE_START": f"{START:%Y-%m-%d}",
+           "CITIBIKE_END": f"{tune_end:%Y-%m-%d}", "CITIBIKE_VAL_START": f"{val_start:%Y-%m-%d}",
+           "CITIBIKE_TEST_START": f"{holdout:%Y-%m-%d}", "CITIBIKE_SELECT_END": f"{val_start:%Y-%m-%d}"}
     sys.exit(subprocess.call([sys.executable, str(HERE / "tune_config.py")], env=env))
 
 import lightgbm as lgb  # noqa: E402

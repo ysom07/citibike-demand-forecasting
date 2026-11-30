@@ -39,7 +39,7 @@ def fit(tag, cols, offset, leaves=127, min_data=200, lr=0.08, seed=0, rounds=200
 print("--- stage 1: features / offset (val) ---", flush=True)
 NOPROF = [c for c in ALL_COLS if c not in ("prof_how", "prof_ratio")]  # these use train targets in-sample
 # The 12-month study compared 5 variants (see results/archive_12month): station-profile features and the baseline
-# offset both hurt. The 24-month rerun keeps the two that matter to save compute.
+# offset both hurt. Only the two feature sets that matter are fitted here (the final choice comes from tune_config.py).
 CONFIGS = {
     "v1 feats, no offset": (BASE_COLS, False),
     "v2 feats minus profile, no offset": (NOPROF, False),
