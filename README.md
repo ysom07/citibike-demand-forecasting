@@ -45,7 +45,7 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
           ┌───────────────┼──────────────────────┐
           ▼               ▼                      ▼
   Baselines         LightGBM (Poisson)     Temporal 1D-CNN (PyTorch)
-  (4-wk avg,        tuned, 3 seeds       168h window, blended
+  (4-wk avg,        tuned, 3 seeds         168h window, blended
   last week)              │                      │
                           └──────────┬───────────┘
                                      ▼
@@ -69,7 +69,7 @@ Success is measured against a strong baseline (the 4-week same-hour average), on
 ```
 
 **Design choices, in short**
-- **DuckDB + Parquet** keep 80M trips to a few hundred MB; raw zips are deleted after aggregation.
+- **DuckDB + Parquet** keep 111M trips to a few hundred MB; raw zips are deleted after aggregation.
 - **LightGBM with a Poisson objective** because hourly counts are small non-negative integers; it is the main model.
 - **Day-ahead features only:** every demand feature is at least 24 hours old, so nothing leaks from the forecast day.
 - **Serving from committed artifacts** so anyone can run the API and app without downloading data or retraining.
@@ -157,7 +157,7 @@ The rebalancing results survive the same swap: with forecast weather the blend s
 | Second | 24 months | Same overlap | 17.3% |
 | **This one** | **36 months** | **Stations chosen before Sep 2024; tuning before Aug 2024; trained on forecast weather where available** | **15.4%** |
 
-Adding the first extra year was the big step (11.9% → 17.3%, because the model finally saw a winter). Adding a second year and cleaning the evaluation cost about 2 points: the cleaner setup removes the flattering effects of choosing stations and settings with the test period in view, and the extra winter did not recover them. I kept the stricter numbers. Earlier results are in `results/archive_12month/`. Station sets differ between versions, so compare the gains, not the raw MAEs.
+Adding the first extra year was the big step (11.9% → 17.3%, because the model finally saw a winter). Adding a second year and cleaning the evaluation cost about 2 points: the cleaner setup removes the flattering effects of choosing stations and settings with the test period in view, and the extra winter did not recover them. I kept the stricter numbers. Earlier results are in `results/archive_12month/` and `results/archive_24month/`. Station sets differ between versions, so compare the gains, not the raw MAEs.
 
 ![Station forecast](docs/app_station_forecast.jpg)
 
@@ -177,7 +177,7 @@ Adding the first extra year was the big step (11.9% → 17.3%, because the model
 | `src/eval_forecast_weather.py`, `src/ablation_weather.py` | Re-evaluation with day-ahead weather forecasts, and a no-weather floor |
 | `api/main.py` | FastAPI service |
 | `app/streamlit_app.py` | Streamlit map and charts, backed by the API |
-| `results/` | Metrics CSVs, serving artifacts, experiment logs (including a run with a bug I caught, kept for transparency) |
+| `results/` | Metrics CSVs, serving artifacts, `tuned_config.json`, experiment logs (`logs/` for this version; `archive_24month/` and `archive_12month/` for earlier versions, including a run with a bug I caught, kept for transparency) |
 
 ### API
 
@@ -216,7 +216,8 @@ The data window and split dates live in `src/pipeline_config.py` (override with 
 - **Time-based splits only.** No random splits anywhere. The fixed split is train → 2024-11-15, validation 2024-11-16 → 2024-12-31, test 2025-01-01 → 2025-02-28; the rolling backtest uses expanding windows.
 - **No leakage by construction.** Every hourly feature uses demand from at least 24 hours earlier. Statistics computed on training targets (station profiles) were tested and **hurt** validation error, so they were removed; the rolling backtest also drops `station_mean` so no fold sees its own future. The 400 stations are chosen from trips before Sep 2024.
 - **Poisson objective** for count targets; L1 regression for net flow, which can be negative.
-- **Things that did not help** (kept in the logs): an offset on top of the baseline, the station-by-hour profile features, and the richer v2 feature set (arrivals and city-level lags), which lost to the 21-feature set on the pre-Aug 2024 tuning window.
+- **Things that did not help** (kept in the logs): an offset on top of the baseline and the station-by-hour profile features.
+- **A choice the rule made for me:** the tuning window (Jun–Jul 2024) preferred the simpler 21-feature set over the richer one (arrivals and city-level lags). On the later Nov–Dec validation days the richer set scored better (MAE 1.957 vs 1.992 with default settings). I kept the pre-registered choice instead of switching with later data in view, so the reported numbers may leave a little accuracy on the table.
 - **Selection rules:** features and hyperparameters were chosen on Jun–Jul 2024 data (`src/tune_config.py`); early stopping and blend weights use the Nov–Dec 2024 validation days; the test set and rolling folds were only used for reporting.
 
 ## Limitations
@@ -237,4 +238,4 @@ The data window and split dates live in `src/pipeline_config.py` (override with 
 
 </details>
 
-Data: [Citi Bike system data](https://citibikenyc.com/system-data) (public) and [Open-Meteo](https://open-meteo.com/) weather archive.
+Data: [Citi Bike system data](https://citibikenyc.com/system-data), made available by NYC Bike Share, LLC and Lyft under the [Citi Bike data license agreement](https://www.citibikenyc.com/data-sharing-policy), and weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). This project is independent and not affiliated with or endorsed by Citi Bike.

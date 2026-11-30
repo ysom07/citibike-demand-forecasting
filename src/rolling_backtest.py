@@ -13,8 +13,10 @@ import numpy as np
 import pandas as pd
 from windows import *  # noqa  (also brings in everything from common)
 
-FOLD_STARTS = list(pd.date_range("2024-09-01", "2025-02-01", freq="MS"))
-FOLD_ENDS = FOLD_STARTS[1:] + [pd.Timestamp("2025-03-01")]
+# The last six calendar months of the data window (default window: Sep 2024 ... Feb 2025).
+_last = pd.Timestamp(T1).normalize().replace(day=1)
+FOLD_STARTS = list(pd.date_range(_last - pd.DateOffset(months=5), _last, freq="MS"))
+FOLD_ENDS = FOLD_STARTS[1:] + [_last + pd.DateOffset(months=1)]
 FEATS_H = [c for c in (BASE_COLS if TUNED["hourly"]["feature_set"] == "v1" else ALL_COLS)
            if c not in ("prof_how", "prof_ratio", "station_mean")] if TUNED else None
 FEATS_W = FEATS if TUNED["window"]["variant"] == "l2_station" else [c for c in FEATS if c != "station"]

@@ -71,6 +71,7 @@ W["pred_naive_lastweek"] = W.nw_l7
 
 # ---------- blend weight chosen on val per window ----------
 W["pred_blend"] = np.nan
+BLEND_W = {}
 for wi, wname in enumerate(WIN):
     mv, ma = va & (W.win == wi), (W.win == wi)
     best_w, best_v = 0.0, 1e9
@@ -80,6 +81,9 @@ for wi, wname in enumerate(WIN):
             best_w, best_v = wt, v
     W.loc[ma, "pred_blend"] = best_w * W.pred_direct[ma] + (1 - best_w) * W.pred_AminusD[ma]
     print(f"{wname}: blend weight on direct model = {best_w:.1f} (val net MAE {best_v:.3f})", flush=True)
+    BLEND_W[wname] = float(best_w)
+import json  # noqa: E402
+(OUT / "blend_weights.json").write_text(json.dumps(BLEND_W, indent=2))  # read by eval_forecast_weather.py
 
 # ---------- evaluation (test) ----------
 MODELS = {"naive_4wk": "pred_naive4w", "naive_lastweek": "pred_naive_lastweek", "AminusD (prev)": "pred_AminusD",
